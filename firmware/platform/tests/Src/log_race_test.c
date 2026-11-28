@@ -58,8 +58,7 @@ void LargePayloadTask(void* argument) {
 int main(void) {
     HAL_Init();
     SystemClock_Config();
-    MX_USB_PCD_Init();
-    // also starts the USB poll task
+    // also inits USB and starts the poll task
     log_init(&(log_init_t){.levels = LOG_BIT(L_DEBUG)});
 
     xTaskCreateStatic(SmallPayloadTask, "TX_S", TX_STACK, NULL, TX_PRIO, smallTaskStack,

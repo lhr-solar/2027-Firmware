@@ -137,8 +137,7 @@ int main(void) {
     #endif
 
 
-    MX_USB_PCD_Init();
-    // also starts the USB poll task
+    // also inits USB and starts the poll task
     log_init(&(log_init_t){.levels = LOG_BIT(L_INFO)});
 
     // Create the tasks statically

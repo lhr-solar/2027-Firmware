@@ -169,8 +169,7 @@ int main(void) {
     SystemClock_Config();
 
     Heartbeat_Init(); // enable LED for LED_PORT
-    MX_USB_PCD_Init();
-    // also starts the USB poll task
+    // also inits USB and starts the poll task
     log_init(&(log_init_t){.levels = LOG_BIT(L_INFO)});
 
     #ifdef FDCAN1

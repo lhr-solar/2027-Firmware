@@ -29,8 +29,6 @@ void TxTask(void* argument) {
 int main(void) {
     HAL_Init();
     SystemClock_Config();
-    // USB Init
-    MX_USB_PCD_Init();
     log_init_t log_cfg = {
         // bitmasks OR'ed to select logging levels
         // .levels = LOG_BIT(L_INFO) | LOG_BIT(L_WARN),
@@ -38,7 +36,7 @@ int main(void) {
         // in order of cdc port 0 and 1
         .port_names = {CDC_PORT_A_NAME, CDC_PORT_B_NAME},
     };
-    // init logging structs, also creates USB polling task
+    // init logging structs, also inits USB and creates USB polling task
     log_init(&log_cfg);
 
     xTaskCreateStatic(TxTask, "TX", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 2,

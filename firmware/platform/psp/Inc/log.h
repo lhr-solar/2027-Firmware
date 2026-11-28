@@ -33,5 +33,6 @@ typedef struct {
     const char* port_names[NUM_CDC_INSTANCES];
 } log_init_t;
 
-// Call once from main before the scheduler starts. NULL config -> all levels print, default names.
+// Call once from main after SystemClock_Config(), before the scheduler starts. Inits USB.
+// NULL config -> all levels print, default names.
 bool log_init(const log_init_t* config);
