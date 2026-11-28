@@ -28,11 +28,13 @@ int snprintf(char* buffer, size_t bufsz, char const* fmt, ...);
 typedef struct {
     // LOG_BIT(L_x) | ... -> only those levels print, others return -1. 0 -> all levels print.
     uint8_t levels;
+    // USB poll task priority, must be above any task that calls LOG(). 0 -> USB_POLL_PRIO_DEFAULT.
+    UBaseType_t usb_poll_prio;
     // USB product string and CDC port string (for udev rules ltr).
     const char* board_name;
     const char* port_names[NUM_CDC_INSTANCES];
 } log_init_t;
 
 // Call once from main after SystemClock_Config(), before the scheduler starts. Inits USB.
-// NULL config -> all levels print, default names.
+// NULL config -> all levels print, default poll priority and names.
 bool log_init(const log_init_t* config);

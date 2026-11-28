@@ -113,7 +113,7 @@ bool log_init(const log_init_t* init) {
     MX_USB_PCD_Init();
     log_init_done = tusb_init(BOARD_TUD_RHPORT, &dev_init);
     if (log_init_done) {
-        usb_poll_task_create();
+        usb_poll_task_create(init != NULL ? init->usb_poll_prio : 0);
     }
 
     return log_init_done;

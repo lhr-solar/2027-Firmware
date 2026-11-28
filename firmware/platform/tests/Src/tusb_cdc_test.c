@@ -64,7 +64,7 @@ int main() {
         .speed = TUSB_SPEED_AUTO,
     };
     tusb_init(BOARD_TUD_RHPORT, &dev_init);
-    usb_poll_task_create();
+    usb_poll_task_create(0); // default priority
 
     // clang-format off
     xTaskCreateStatic(

@@ -14,7 +14,6 @@ size_t board_get_unique_id(uint8_t id[], size_t max_len) {
   return len;
 }
 
-#define USB_POLL_PRIO       (tskIDLE_PRIORITY + 4)
 #define USB_POLL_STACK_SIZE configMINIMAL_STACK_SIZE
 
 static StaticTask_t usb_poll_tcb;
@@ -29,11 +28,13 @@ static void usb_poll_task(void* argument) {
     }
 }
 // helper init func to create USB poll task
-void usb_poll_task_create(void) {
+void usb_poll_task_create(UBaseType_t prio) {
     // exit early if task exists
     if (usb_poll_task_created) return;
     usb_poll_task_created = true;
-    xTaskCreateStatic(usb_poll_task, "USB Poll", USB_POLL_STACK_SIZE, NULL, USB_POLL_PRIO,
+    if (prio == 0) prio = USB_POLL_PRIO_DEFAULT;
+    configASSERT(prio < configMAX_PRIORITIES);
+    xTaskCreateStatic(usb_poll_task, "USB Poll", USB_POLL_STACK_SIZE, NULL, prio,
                       usb_poll_stack, &usb_poll_tcb);
 }
 
