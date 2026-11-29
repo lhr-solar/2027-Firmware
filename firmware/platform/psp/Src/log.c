@@ -100,12 +100,7 @@ bool log_init(const log_init_t* init) {
         p->cdc_pool_mtx = xSemaphoreCreateMutexStatic(&p->cdc_pool_mtx_buf);
         p->cdc_port_mtx = xSemaphoreCreateMutexStatic(&p->cdc_port_mtx_buf);
         p->cdc_tx_sem = xSemaphoreCreateBinaryStatic(&p->cdc_tx_sem_buf);
-    }
-
-    tusb_rhport_init_t dev_init = {
-        .role = TUSB_ROLE_DEVICE,
-        .speed = TUSB_SPEED_AUTO,
-    };
+    } 
 
     // override existing usb descriptors
     // char* truncated to 32 bytes
@@ -115,6 +110,11 @@ bool log_init(const log_init_t* init) {
             usb_set_cdc_name(itf, init->port_names[itf]);
         }
     }
+
+    tusb_rhport_init_t dev_init = {
+        .role = TUSB_ROLE_DEVICE,
+        .speed = TUSB_SPEED_AUTO,
+    };
 
     MX_USB_PCD_Init();
     log_init_done = tusb_init(BOARD_TUD_RHPORT, &dev_init);
