@@ -62,6 +62,10 @@ void DWT_Init(void) {
 }
 
 void InitTask(void* argument) {
+    // arbitrary wait for the terminal to be open to observe results
+    while (!tud_cdc_n_connected(LOG_PORT)) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
     DWT_Init();
 
     for (int i = 0; i < THREAD_COUNT; i++) {

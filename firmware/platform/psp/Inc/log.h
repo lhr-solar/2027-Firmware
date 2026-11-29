@@ -21,7 +21,17 @@ typedef enum { L_ERROR = 0, L_WARN, L_INFO, L_DEBUG, NUM_LOGGING_LEVELS } loggin
 // every level
 #define LOG_ALL (LOG_BIT(NUM_LOGGING_LEVELS) - 1u)
 
-// sends "[LEVEL] <message>" to a CDC port
+/**
+ * @brief Initializes 
+ *
+ * This 
+ *
+ * @param 
+ * @param 
+ * @param
+ *
+ * @return 
+ */
 int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...);
 int snprintf(char* buffer, size_t bufsz, char const* fmt, ...);
 
