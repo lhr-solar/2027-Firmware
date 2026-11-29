@@ -26,6 +26,8 @@ int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...);
 int snprintf(char* buffer, size_t bufsz, char const* fmt, ...);
 
 typedef struct {
+    // mute [PREFIX] at the beginning of logged strings
+    bool mute_prefix;
     // LOG_BIT(L_x) | ... -> only those levels print, others return -1. 0 -> all levels print.
     uint8_t levels;
     // USB poll task priority, must be above any task that calls LOG(). 0 -> USB_POLL_PRIO_DEFAULT.

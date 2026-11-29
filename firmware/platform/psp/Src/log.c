@@ -27,15 +27,16 @@
 
 // color log prefixes per level
 static const char* log_level_name(loggingLevel_t level) {
+    // padding to align
     switch (level) {
         case L_DEBUG:
-            return "\x1b[37m[DEBUG]\x1b[0m"; // white
+            return "\x1b[97m[DEBUG]\x1b[0m"; // bright white
         case L_INFO:
-            return "\x1b[34m[INFO]\x1b[0m"; // blue
+            return "\x1b[94m[INFO]\x1b[0m "; // bright blue
         case L_WARN:
-            return "\x1b[33m[WARN]\x1b[0m"; // yellow
+            return "\x1b[93m[WARN]\x1b[0m "; // bright yellow
         case L_ERROR:
-            return "\x1b[31m[ERROR]\x1b[0m"; // red
+            return "\x1b[91m[ERROR]\x1b[0m"; // bright red
         default:
             return NULL;
     }
@@ -74,6 +75,9 @@ static bool log_init_done = false;
 // bit n set -> level n prints
 static uint8_t log_enabled_mask = 0;
 
+// whether to omit [PREFIX] in beginning of string
+static bool mute_prefix = false;
+
 /**
  * @brief Initializes logging over USB CDC
  * @return bool true if success
@@ -84,6 +88,8 @@ bool log_init(const log_init_t* init) {
 
     // unset (0) or no config -> every level
     log_enabled_mask = (init != NULL && init->levels != 0) ? init->levels : LOG_ALL;
+    // default mutes, enable manually through struct
+    mute_prefix = (init != NULL && init->mute_prefix) ? init->mute_prefix : false;
 
     for (int i = 0; i < NUM_CDC_INSTANCES; i++) {
         cdc_port_t* p = &cdc_ports[i];
@@ -178,8 +184,14 @@ int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...) {
         va_end(val);
         return -1;
     }
+    // adding [PREFIX] to log strings
+    int prefix;
+    if (mute_prefix) {
+        prefix = 0;
+    } else {
+        prefix = npf_snprintf(pbuf->buffer, MAX_LOG_SIZE, "%s ", name);
+    }
 
-    int const prefix = npf_snprintf(pbuf->buffer, MAX_LOG_SIZE, "%s ", name);
     int const body = npf_vsnprintf(pbuf->buffer + prefix, MAX_LOG_SIZE - prefix, fmt, val);
     va_end(val);
     if (body < 0) {
