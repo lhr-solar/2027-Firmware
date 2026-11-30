@@ -109,7 +109,7 @@ bool log_init(const log_init_t* init) {
         p->cdc_pool_mtx = xSemaphoreCreateMutexStatic(&p->cdc_pool_mtx_buf);
         p->cdc_port_mtx = xSemaphoreCreateMutexStatic(&p->cdc_port_mtx_buf);
         p->cdc_tx_sem = xSemaphoreCreateBinaryStatic(&p->cdc_tx_sem_buf);
-    } 
+    }
 
     tusb_rhport_init_t dev_init = {
         .role = TUSB_ROLE_DEVICE,
