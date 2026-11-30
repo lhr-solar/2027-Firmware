@@ -1,3 +1,4 @@
+/* Refer to "firmeware/platform/README.md" for further usage instructions */
 #pragma once
 
 #define NANOPRINTF_USE_FIELD_WIDTH_FORMAT_SPECIFIERS 1
@@ -21,18 +22,6 @@ typedef enum { L_ERROR = 0, L_WARN, L_INFO, L_DEBUG, NUM_LOGGING_LEVELS } loggin
 // every level
 #define LOG_ALL (LOG_BIT(NUM_LOGGING_LEVELS) - 1u)
 
-/**
- * @brief Initializes 
- *
- * This 
- *
- * @param 
- * @param 
- * @param
- *
- * @return 
- */
-int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...);
 int snprintf(char* buffer, size_t bufsz, char const* fmt, ...);
 
 typedef struct {
@@ -47,6 +36,31 @@ typedef struct {
     const char* port_names[NUM_CDC_INSTANCES];
 } log_init_t;
 
-// Call once from main after SystemClock_Config(), before the scheduler starts. Inits USB.
-// NULL config -> all levels print, default poll priority and names.
+/**
+ * @brief Initializes logging over USB CDC. Also inits USB and starts the USB poll task.
+ *
+ * Call once from main after SystemClock_Config() and before vTaskStartScheduler().
+ *
+ * @param config    Optional settings, see log_init_t. NULL -> all levels print, prefix on,
+ *                  default poll priority and USB names. NULL name fields keep their default,
+ *                  names are truncated to 32 chars.
+ *
+ * @return true on success. false if already initialized or USB init failed.
+ */
 bool log_init(const log_init_t* config);
+
+/**
+ * @brief printf-style log to a USB CDC port, prefixed with "[LEVEL] " unless muted.
+ *
+ * Call from tasks only, not ISRs. Safe from multiple tasks, lines won't interleave.
+ * Messages over MAX_LOG_SIZE - 1 bytes are cut off.
+ *
+ * May block for a few hundred ms if the host isn't reading fast enough. 
+ *
+ * @param port      CDC port, 0 to NUM_CDC_INSTANCES - 1.
+ * @param level     One of loggingLevel_t, must be enabled in log_init_t.levels.
+ * @param fmt       printf-style format string (nanoprintf).
+ *
+ * @return formatted length of ouput string on success. -1 if dropped.
+ */
+int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...);

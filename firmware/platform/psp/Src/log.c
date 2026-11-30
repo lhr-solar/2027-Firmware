@@ -17,7 +17,7 @@
 
 // How long to wait for a log buffer to open up
 #ifndef LOG_MTX_DELAY_TICKS
-    #define LOG_MTX_DELAY_TICKS (pdMS_TO_TICKS(200))
+    #define LOG_MTX_DELAY_TICKS (pdMS_TO_TICKS(100))
 #endif
 
 // Max time to wait for room in the USB TX buffer, what doesn't fit after this is dropped
@@ -73,7 +73,7 @@ uint16_t cdc_slots_needed[NUM_CDC_INSTANCES] = {0};
 static bool log_init_done = false;
 
 // bit n set -> level n prints
-static uint8_t log_enabled_mask = 0;
+static uint8_t log_enabled_mask = LOG_ALL;
 
 // whether to omit [PREFIX] in beginning of string
 static bool mute_prefix = false;
@@ -86,10 +86,19 @@ bool log_init(const log_init_t* init) {
     if (log_init_done)
         return false;
 
-    // unset (0) or no config -> every level
-    log_enabled_mask = (init != NULL && init->levels != 0) ? init->levels : LOG_ALL;
-    // default mutes, enable manually through struct
-    mute_prefix = (init != NULL && init->mute_prefix) ? init->mute_prefix : false;
+    // no config -> statics keep their defaults (every level, prefix on, default names)
+    if (init != NULL) {
+        // unset (0) -> every level
+        if (init->levels != 0) {
+            log_enabled_mask = init->levels;
+        }
+        mute_prefix = init->mute_prefix;
+        // override existing usb descriptors, char* truncated to 32 bytes
+        usb_set_product_name(init->board_name);
+        for (int itf = 0; itf < NUM_CDC_INSTANCES; itf++) {
+            usb_set_cdc_name(itf, init->port_names[itf]);
+        }
+    }
 
     for (int i = 0; i < NUM_CDC_INSTANCES; i++) {
         cdc_port_t* p = &cdc_ports[i];
@@ -101,15 +110,6 @@ bool log_init(const log_init_t* init) {
         p->cdc_port_mtx = xSemaphoreCreateMutexStatic(&p->cdc_port_mtx_buf);
         p->cdc_tx_sem = xSemaphoreCreateBinaryStatic(&p->cdc_tx_sem_buf);
     } 
-
-    // override existing usb descriptors
-    // char* truncated to 32 bytes
-    if (init != NULL) {
-        usb_set_product_name(init->board_name);
-        for (int itf = 0; itf < NUM_CDC_INSTANCES; itf++) {
-            usb_set_cdc_name(itf, init->port_names[itf]);
-        }
-    }
 
     tusb_rhport_init_t dev_init = {
         .role = TUSB_ROLE_DEVICE,
@@ -198,7 +198,9 @@ int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...) {
         xSemaphoreGive(pbuf->buffer_mtx);
         return body;
     }
-    int const rv = prefix + body;
+    uint32_t msg_size = prefix + body;
+    // true size if truncated, "-1" for null char space
+    uint32_t count = (msg_size >= MAX_LOG_SIZE) ? MAX_LOG_SIZE - 1 : msg_size;
 
     // claim access to port hw
     if (xSemaphoreTake(cdc->cdc_port_mtx, LOG_MTX_DELAY_TICKS) != pdTRUE) {
@@ -207,11 +209,8 @@ int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...) {
     }
 
     uint8_t* buf = (uint8_t*)pbuf->buffer;
-    // "-1" for null char space
-    uint32_t count = (rv >= MAX_LOG_SIZE) ? MAX_LOG_SIZE - 1 : rv;
-
-    int ret = rv; // return val
-
+    // default ret val for a success
+    int ret = (int)count;
     // cdc_n_connected checks if a DTR bit was sent
     // happens for any serial terminals that claim a COM port
     if (tud_cdc_n_connected(port)) {

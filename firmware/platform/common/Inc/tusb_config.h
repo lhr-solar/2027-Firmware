@@ -92,7 +92,7 @@
 #endif
 
 //------------- CLASS -------------//
-/* */
+/* Configuring 2 CDC ports for serial logging and SLCAN */
 #define CFG_TUD_CDC               2
 #define CFG_TUD_MSC               0
 #define CFG_TUD_HID               0
