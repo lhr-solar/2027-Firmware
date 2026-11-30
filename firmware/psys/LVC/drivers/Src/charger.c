@@ -20,11 +20,11 @@ void Charger_Init(void) {
     HAL_GPIO_Init(CHG_PG_PORT, &GPIO_InitStruct);
 }
 
-void charger_write(charger_status_t newState) {
+void charger_write(charger_command_t newState) {
     if (newState >= 2) return;
     HAL_GPIO_WritePin(CHARGE_EN_PORT, CHARGE_EN_PIN, newState);
 }
 
-void charger_readStatus(void) {
+charger_status_t charger_readStatus(void) {
 
 }
