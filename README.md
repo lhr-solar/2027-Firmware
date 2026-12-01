@@ -203,16 +203,7 @@ If you're on WSL, you'll need to do the following
 
 Note that `2.23.0` is the most recent version at the time these docs were written. Replace as needed.
 
-With CubeProgrammer installed, we're almost there. We just need to make sure CubeProgrammer has permissions to view and access our USB port. 
-
-Run
-```bash
-echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", MODE="0666"' \
-        | sudo tee /etc/udev/rules.d/99-stm32-dfu.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
-```
-
-This creates a `udev` rule granting read/write access to any USB device with vendor ID`0483` and product ID `df11`. These are the [specific IDs](https://devicehunt.com/view/type/usb/vendor/0483/device/DF11) for ST reports when it's USB/DFU bootloader is running.
+With CubeProgrammer installed, you're almost there. CubeProgrammer needs permission to access the board's USB bootloader (`0483:df11`), which the dev shell handles for you: on first load it installs the udev rules in [`firmware/platform/udev/`](firmware/platform/udev/) and asks for `sudo` once.
 
 Now, if you put your MCU in "BOOT" and hook up a USB-C cable to your board, you should see a `STM32 Bootloader` device being advertised. Make sure to attach this on WSL.
 

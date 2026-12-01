@@ -106,44 +106,20 @@ Tip: the **USBIP Connect** VS Code extension lets you attach and detach from you
 
 ![lsusb showing LHR Board](../assets/lsusb_board.png)
 
-**4. Open the port.** Port 0 is usually `/dev/ttyACM0`:
+**4. Open the port.** The dev shell auto-installs a udev rule (from [`firmware/platform/udev/`](../firmware/platform/udev/)) that names each port after your `log_init_t` config, in the form `/dev/<board_name>_<port_name>` (spaces become `_`). With the quick start config you get `/dev/VCU_Serial_Logging` and `/dev/VCU_SLCAN`:
 
 ```bash
-ls /dev/ttyACM*
-picocom /dev/ttyACM0     # quit with Ctrl-A Ctrl-X
+ls -l /dev/VCU_*
+picocom /dev/VCU_Serial_Logging     # quit with Ctrl-A Ctrl-X
 ```
+
+These names stay the same no matter what order things are plugged in. The plain `/dev/ttyACM0`, `/dev/ttyACM1` devices still work too. If the named ports don't show up, run `direnv_reload` from the dev shell.
 
 No baud rate is needed over USB. Nothing prints until a terminal opens the port, since `LOG()` returns `-1` while nothing is connected.
 
 Here's an example run of [`tests/Src/log_test.c`](../firmware/platform/tests/Src/log_test.c):
 
 ![picocom showing log_test output](../assets/picocom_log_test.png)
-
-## Stable port names (udev)
-
-`ttyACM` numbers change with plug-in order. This udev rule adds a `/dev/<board>_<port>` symlink built from `.board_name` and `.port_names` in `log_init_t`. With the quick start config (`.board_name = "VCU"`, `.port_names = {"Serial Logging", "SLCAN"}`) you get `/dev/VCU_Serial_Logging` and `/dev/VCU_SLCAN`. Spaces become `_`.
-
-Save as `/etc/udev/rules.d/99-lhr-cdc.rules`:
-
-```udev
-# /dev/<board>_<port> symlinks for LHR TinyUSB CDC boards
-# %s{} reads the parent the last ATTRS matched, so grab the board name on the USB
-# device first, then match the interface to read the port name
-SUBSYSTEM=="tty", ATTRS{idVendor}=="cafe", ATTRS{product}=="?*", ENV{LHR_BOARD}="%s{product}"
-SUBSYSTEM=="tty", ENV{LHR_BOARD}=="?*", ATTRS{interface}=="?*", \
-  OPTIONS+="string_escape=replace", \
-  SYMLINK+="$env{LHR_BOARD}_%s{interface}", \
-  ENV{ID_MM_DEVICE_IGNORE}="1", TAG+="uaccess"
-```
-
-Then reload and replug the board (or `usbipd detach` / `attach`):
-
-```bash
-sudo udevadm control --reload-rules
-sudo udevadm trigger
-ls -l /dev/VCU_*
-picocom /dev/VCU_Serial_Logging
-```
 
 ## Limits
 

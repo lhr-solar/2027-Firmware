@@ -78,10 +78,10 @@
             echo "${armGccMessage}"
             ${if armGcc != null then "export PATH=$PATH:${armGcc}/bin" else ""}
 
-            if [ -f "./nix-hook.sh" ]; then
+            if [ -f "./nix_hook.sh" ]; then
               # Make it executable
-              chmod +x ./nix-hook.sh
-              source ./nix-hook.sh
+              chmod +x ./nix_hook.sh
+              source ./nix_hook.sh
             fi
 
             echo "Dev environment loaded for ${system}!"
