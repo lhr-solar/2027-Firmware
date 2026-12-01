@@ -65,8 +65,8 @@ The most involved step of this process is calling `log_init`. `log_init` takes i
 | `.levels` | Which levels print, OR'd together with `LOG_BIT()`. `LOG()` calls at other levels return `-1`. | All levels print |
 | `.mute_prefix` | `true` drops the colored `[LEVEL]` prefix. | Prefix is shown |
 | `.usb_poll_prio` | Priority of the USB poll task. Must be higher than any task that calls `LOG()`. | `tskIDLE_PRIORITY + 4` (`USB_POLL_PRIO_DEFAULT`) |
-| `.board_name` | USB product name your computer sees. Also used in the `/dev` symlink. | `"Board"` |
-| `.port_names` | Name of each CDC port, `{port 0, port 1}`. Also used in the `/dev` symlink. | `"Serial Log"`, `"SLCAN"` |
+| `.board_name` | USB product name your computer sees. Also used in the `/dev` port name. | `"Board"` |
+| `.port_names` | Name of each CDC port, `{port 0, port 1}`. Also used in the `/dev` port name. | `"Serial Log"`, `"SLCAN"` |
 
 Any attribute you leave out of the initializer is zeroed, so it gets its default. At the very minimum we'd suggest specifying a board name and logging levels to enable.
 
@@ -106,32 +106,16 @@ Tip: the **USBIP Connect** VS Code extension lets you attach and detach from you
 
 ![lsusb showing LHR Board](../assets/lsusb_board.png)
 
-**4. Open the port.** The dev shell auto-installs a udev rule (from [`firmware/platform/udev/`](../firmware/platform/udev/)) that names each port after your `log_init_t` config, in the form `/dev/<board_name>_<port_name>` (spaces become `_`). With the quick start config you get `/dev/VCU_Serial_Logging` and `/dev/VCU_SLCAN`:
+**4. Open the port.** The dev shell names each port after your `log_init_t` config, as `/dev/<board_name>_<port_name>` (spaces become `_`). With the quick start config:
 
 ```bash
-ls -l /dev/VCU_*
+ls /dev/VCU_*                       # /dev/VCU_Serial_Logging  /dev/VCU_SLCAN
 picocom /dev/VCU_Serial_Logging     # quit with Ctrl-A Ctrl-X
 ```
 
-These names stay the same no matter what order things are plugged in. The plain `/dev/ttyACM0`, `/dev/ttyACM1` devices still work too. If the named ports don't show up, run `direnv reload` in the repo.
+This works the same on WSL, Linux and macOS (on macOS skip steps 2 and 3, and click "Allow" if it asks to let the accessory connect). The first time, the dev shell asks for `sudo` to set this up.
 
-**On macOS**, skip steps 2 and 3 (no `usbipd`, and click "Allow" if macOS asks to let the accessory connect). macOS has no udev, so the dev shell makes the same `<board_name>_<port_name>` links in `/dev`, pointing at macOS's own `/dev/cu.usbmodem*` names:
-
-```bash
-ls -l /dev/VCU_*
-# VCU_Serial_Logging -> /dev/cu.usbmodem101
-# VCU_SLCAN          -> /dev/cu.usbmodem103
-picocom /dev/VCU_Serial_Logging
-```
-
-The links are made when the dev shell loads. Only root can write to `/dev`, so it asks for `sudo` when the links need updating and stays silent when they're already correct. Run `direnv reload` in the repo if:
-
-- you plugged the board in after entering the repo
-- you rebooted (macOS rebuilds `/dev`)
-- you moved the board to a different USB port (macOS names ports by USB port)
-- you changed `board_name` or `port_names`
-
-Replugging into the same USB port keeps working without a reload.
+**macOS only:** the port names are set up when the dev shell loads. If you plug the board in after that, or move it to a different physical USB port on your computer, run `direnv reload`.
 
 No baud rate is needed over USB. Nothing prints until a terminal opens the port, since `LOG()` returns `-1` while nothing is connected.
 
