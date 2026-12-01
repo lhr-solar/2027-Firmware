@@ -1,4 +1,13 @@
-// A simple echo application to test input and output over serial
+/* LOG() multi-task latency test
+
+Worst-case contention: 4 tasks at the same priority each call LOG() 100 times back to back on
+port 0, so the port mutex is always contended and the TX FIFO stays full. Starts once a
+terminal opens the port.
+
+Each LOG() call is timed with the DWT cycle counter (formatting + waiting for the port + waiting
+for FIFO space). When all tasks finish, it prints per task Min / Max / Mean / Jitter / Stddev
+in ms, then the Global max. Results can vary depending on how fast the host reads.
+*/
 #include <string.h>
 #include <math.h>
 #include "stm32xx_hal.h"
