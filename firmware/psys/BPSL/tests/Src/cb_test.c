@@ -34,23 +34,25 @@
 #define USB_TASK_STACK_SIZE     (configMINIMAL_STACK_SIZE * 2)
 #define USB_TASK_PRIORITY       (tskIDLE_PRIORITY + 2)
 
-#define CB_TEST_NUM_DEVICES   1U                // BQ79616s behind the BQ79600 bridge
-#define CB_TEST_DEV           1U                // the device that balances
-#define CB_TEST_CELL_MASK     0x0055U           // cells 1, 3, 5, 7: no two adjacent (NO_ADJ_CB)
+#define CB_TEST_NUM_DEVICES   1U      // BQ79616s behind the BQ79600 bridge
+#define CB_TEST_DEV           1U      // the device that balances
+#define CB_TEST_CELL_MASK     0x0055U // cells 1, 3, 5, 7: no two adjacent (NO_ADJ_CB)
 #define CB_TEST_TIME          BQ_CB_TIME_60S
-#define CB_TEST_TIME_S        60U               // CB_TEST_TIME in seconds
-#define CB_TEST_STOP_ON_FAULT true              // FLTSTOP_EN: any unmasked fault stops balancing
+#define CB_TEST_TIME_S        60U  // CB_TEST_TIME in seconds
+#define CB_TEST_STOP_ON_FAULT true // FLTSTOP_EN: any unmasked fault stops balancing
 
-#define CB_TEST_PERIOD_MS      1000U            // status/voltage print period
-#define CB_TEST_OVERRUN_S      30U              // fail if CB_DONE hasn't come this long after the timer
-#define CB_TEST_CELL_FLOOR_MV  2500U            // fail if any cell reads below this while balancing
-#define CB_TEST_FAIL_REPEAT_MS 5000U            // how often a failure is printed again
-#define CB_TEST_CONNECT_WAIT_MS 2000U           // after the terminal connects, before starting
+#define CB_TEST_PERIOD_MS       1000U // status/voltage print period
+#define CB_TEST_OVERRUN_S       30U   // fail if CB_DONE hasn't come this long after the timer
+#define CB_TEST_CELL_FLOOR_MV   2500U // fail if any cell reads below this while balancing
+#define CB_TEST_FAIL_REPEAT_MS  5000U // how often a failure is printed again
+#define CB_TEST_CONNECT_WAIT_MS 2000U // after the terminal connects, before starting
 
 // bq_read_volt_temp() every period keeps the stack awake; it must outlast the period
 #define CB_TEST_COMM_TIMEOUT BQ_COMM_TIMEOUT_2S
-_Static_assert(CB_TEST_PERIOD_MS < 2000U, "CB_TEST_COMM_TIMEOUT would shut the stack down between reads");
-_Static_assert((CB_TEST_CELL_MASK >> BQ_NUM_CELLS) == 0U, "CB_TEST_CELL_MASK has cells above BQ_NUM_CELLS");
+_Static_assert(CB_TEST_PERIOD_MS < 2000U,
+               "CB_TEST_COMM_TIMEOUT would shut the stack down between reads");
+_Static_assert((CB_TEST_CELL_MASK >> BQ_NUM_CELLS) == 0U,
+               "CB_TEST_CELL_MASK has cells above BQ_NUM_CELLS");
 
 /* One printed line. TinyUSB holds 64 bytes per port plus one packet in flight and drops what doesn't
  * fit, so each line is followed by a short wait for the USB task to send it. */
@@ -69,22 +71,22 @@ typedef enum {
     CB_TEST_WAKE,
     CB_TEST_AUTO_ADDRESS,
     CB_TEST_CONFIG,
-    CB_TEST_STOP_BEFORE,    // bq_cb_stop_all() before starting
-    CB_TEST_BASELINE,       // reading the baseline voltages
-    CB_TEST_START,          // bq_cb_start()
-    CB_TEST_READ,           // reading voltages while balancing
-    CB_TEST_STATUS,         // bq_cb_get_status() / bq_cb_get_remaining_s()
-    CB_TEST_NOT_RUNNING,    // CB_RUN cleared without CB_DONE, or ABORTFLT
-    CB_TEST_CELL_FLOOR,     // a cell read below CB_TEST_CELL_FLOOR_MV
-    CB_TEST_OVERRUN,        // no CB_DONE by CB_TEST_TIME_S + CB_TEST_OVERRUN_S
-    CB_TEST_DONE_MASK,      // CB_DONE, but not every selected cell reports done
-    CB_TEST_STOP_AFTER,     // bq_cb_stop_all() after CB_DONE
+    CB_TEST_STOP_BEFORE, // bq_cb_stop_all() before starting
+    CB_TEST_BASELINE,    // reading the baseline voltages
+    CB_TEST_START,       // bq_cb_start()
+    CB_TEST_READ,        // reading voltages while balancing
+    CB_TEST_STATUS,      // bq_cb_get_status() / bq_cb_get_remaining_s()
+    CB_TEST_NOT_RUNNING, // CB_RUN cleared without CB_DONE, or ABORTFLT
+    CB_TEST_CELL_FLOOR,  // a cell read below CB_TEST_CELL_FLOOR_MV
+    CB_TEST_OVERRUN,     // no CB_DONE by CB_TEST_TIME_S + CB_TEST_OVERRUN_S
+    CB_TEST_DONE_MASK,   // CB_DONE, but not every selected cell reports done
+    CB_TEST_STOP_AFTER,  // bq_cb_stop_all() after CB_DONE
 } cb_test_step_t;
 
 volatile cb_test_step_t cb_test_fail_step = CB_TEST_NONE;
 volatile bq_status_t cb_test_fail_status = BQ_OK;
-volatile uint8_t cb_test_bal_stat = 0U;     // last BAL_STAT read
-volatile uint32_t cb_test_elapsed_s = 0U;   // seconds since bq_cb_start()
+volatile uint8_t cb_test_bal_stat = 0U;   // last BAL_STAT read
+volatile uint32_t cb_test_elapsed_s = 0U; // seconds since bq_cb_start()
 
 static void print_line(const char* line) {
     printf("%s\r\n", line);
@@ -165,17 +167,22 @@ static void explain_bal_stat(void) {
         return;
     }
     cb_test_bal_stat = cb.bal_stat;
-    snprintf(line, sizeof(line), "  BAL_STAT 0x%02X: invalid_conf %u aborted_fault %u run %u done %u",
-             cb.bal_stat, cb.invalid_conf, cb.aborted_fault, cb.running, cb.done);
+    snprintf(line, sizeof(line),
+             "  BAL_STAT 0x%02X: invalid_conf %u aborted_fault %u run %u done %u", cb.bal_stat,
+             cb.invalid_conf, cb.aborted_fault, cb.running, cb.done);
     print_line(line);
 
     if (cb.aborted_fault) {
         const bq_msg_frame_t msg = {
-            .req = BQ_SINGLE_READ, .dev_addr = CB_TEST_DEV, .reg_addr = BQ_REG_FAULT_SUMMARY, .len = 1U,
+            .req = BQ_SINGLE_READ,
+            .dev_addr = CB_TEST_DEV,
+            .reg_addr = BQ_REG_FAULT_SUMMARY,
+            .len = 1U,
         };
         static bq_response_frame_t frame[BQ_MAX_RESPONSE_FRAMES];
         if (bq_read(&msg, frame, BQ_MAX_RESPONSE_FRAMES) == BQ_OK) {
-            snprintf(line, sizeof(line), "  FAULT_SUMMARY 0x%02X (set CB_TEST_STOP_ON_FAULT false to ignore)",
+            snprintf(line, sizeof(line),
+                     "  FAULT_SUMMARY 0x%02X (set CB_TEST_STOP_ON_FAULT false to ignore)",
                      frame[0].data[0]);
             print_line(line);
         }
@@ -185,9 +192,10 @@ static void explain_bal_stat(void) {
 // "t= 12s BAL_STAT 0x08 left s: c1 50 c3 50 ..." for the selected cells
 static bq_status_t print_status(const bq_cb_status_t* cb, uint32_t elapsed_s) {
     char line[CB_TEST_LINE_LEN];
-    int len = snprintf(line, sizeof(line), "t=%3lus BAL_STAT 0x%02X%s%s done 0x%02X left s:",
-                       (unsigned long)elapsed_s, cb->bal_stat, cb->paused ? " PAUSED" : "",
-                       cb->ot_paused ? "(die hot)" : "", cb->done_mask);
+    int len = snprintf(line, sizeof(line),
+                       "t=%3lus BAL_STAT 0x%02X%s%s done 0x%02X left s:", (unsigned long)elapsed_s,
+                       cb->bal_stat, cb->paused ? " PAUSED" : "", cb->ot_paused ? "(die hot)" : "",
+                       cb->done_mask);
 
     for (uint8_t cell = 1U; cell <= BQ_NUM_CELLS && len > 0 && (size_t)len < sizeof(line); cell++) {
         if (!cell_selected(cell)) {
@@ -201,7 +209,8 @@ static bq_status_t print_status(const bq_cb_status_t* cb, uint32_t elapsed_s) {
         if (left_s == BQ_CB_REMAINING_NONE) {
             len += snprintf(&line[len], sizeof(line) - (size_t)len, " c%u --", cell);
         } else {
-            len += snprintf(&line[len], sizeof(line) - (size_t)len, " c%u %lu", cell, (unsigned long)left_s);
+            len += snprintf(&line[len], sizeof(line) - (size_t)len, " c%u %lu", cell,
+                            (unsigned long)left_s);
         }
     }
     print_line(line);
@@ -217,29 +226,44 @@ static bool run_test(void) {
     bq_status_t status;
 
     status = bq_wake();
-    if (status != BQ_OK) { fail(CB_TEST_WAKE, "bq_wake", status); return false; }
+    if (status != BQ_OK) {
+        fail(CB_TEST_WAKE, "bq_wake", status);
+        return false;
+    }
     status = bq_auto_address();
-    if (status != BQ_OK) { fail(CB_TEST_AUTO_ADDRESS, "bq_auto_address", status); return false; }
+    if (status != BQ_OK) {
+        fail(CB_TEST_AUTO_ADDRESS, "bq_auto_address", status);
+        return false;
+    }
     status = bq_config(CB_TEST_COMM_TIMEOUT);
-    if (status != BQ_OK) { fail(CB_TEST_CONFIG, "bq_config", status); return false; }
+    if (status != BQ_OK) {
+        fail(CB_TEST_CONFIG, "bq_config", status);
+        return false;
+    }
     print_line("wake, auto-address, config OK");
 
     // a WAKE already cleared balancing; this checks the stop path before relying on it
     status = bq_cb_stop_all();
-    if (status != BQ_OK) { fail(CB_TEST_STOP_BEFORE, "bq_cb_stop_all before start", status); return false; }
+    if (status != BQ_OK) {
+        fail(CB_TEST_STOP_BEFORE, "bq_cb_stop_all before start", status);
+        return false;
+    }
 
     status = read_cells(base_mv);
-    if (status != BQ_OK) { fail(CB_TEST_BASELINE, "baseline read", status); return false; }
+    if (status != BQ_OK) {
+        fail(CB_TEST_BASELINE, "baseline read", status);
+        return false;
+    }
     print_cells("baseline mV:", base_mv, NULL);
 
-    snprintf(line, sizeof(line), "starting CB: dev %u, mask 0x%04X, %u s, stop on fault %u", CB_TEST_DEV,
-             CB_TEST_CELL_MASK, CB_TEST_TIME_S, CB_TEST_STOP_ON_FAULT);
+    snprintf(line, sizeof(line), "starting CB: dev %u, mask 0x%04X, %u s, stop on fault %u",
+             CB_TEST_DEV, CB_TEST_CELL_MASK, CB_TEST_TIME_S, CB_TEST_STOP_ON_FAULT);
     print_line(line);
 
     status = bq_cb_start(CB_TEST_DEV, CB_TEST_CELL_MASK, CB_TEST_TIME, CB_TEST_STOP_ON_FAULT);
     if (status != BQ_OK) {
         if (status == BQ_ERR_VERIFY) {
-            explain_bal_stat();     // before fail(): its BAL_GO resets INVALID_CBCONF
+            explain_bal_stat(); // before fail(): its BAL_GO resets INVALID_CBCONF
         }
         fail(CB_TEST_START, "bq_cb_start", status);
         return false;
@@ -253,26 +277,36 @@ static bool run_test(void) {
         cb_test_elapsed_s = (uint32_t)((xTaskGetTickCount() - start) / configTICK_RATE_HZ);
 
         status = read_cells(cell_mv);
-        if (status != BQ_OK) { fail(CB_TEST_READ, "cell read while balancing", status); return false; }
+        if (status != BQ_OK) {
+            fail(CB_TEST_READ, "cell read while balancing", status);
+            return false;
+        }
 
         status = bq_cb_get_status(CB_TEST_DEV, &cb);
-        if (status != BQ_OK) { fail(CB_TEST_STATUS, "bq_cb_get_status", status); return false; }
+        if (status != BQ_OK) {
+            fail(CB_TEST_STATUS, "bq_cb_get_status", status);
+            return false;
+        }
         cb_test_bal_stat = cb.bal_stat;
 
         status = print_status(&cb, cb_test_elapsed_s);
-        if (status != BQ_OK) { fail(CB_TEST_STATUS, "bq_cb_get_remaining_s", status); return false; }
+        if (status != BQ_OK) {
+            fail(CB_TEST_STATUS, "bq_cb_get_remaining_s", status);
+            return false;
+        }
         print_cells("cells mV:", cell_mv, NULL);
         print_cells("vs base: ", cell_mv, base_mv);
 
         if (first) {
-            print_line("  (left s should start near 60; ~12 means BAL_TIME is in raw steps, see BQ79616_balance.c)");
+            print_line("  (left s should start near 60; ~12 means BAL_TIME is in raw steps, see "
+                       "BQ79616_balance.c)");
             first = false;
         }
 
         for (uint8_t i = 0U; i < BQ_NUM_CELLS; i++) {
             if (cell_mv[i] < CB_TEST_CELL_FLOOR_MV) {
-                snprintf(line, sizeof(line), "cell %u at %u mV, below the %u mV floor", i + 1U, cell_mv[i],
-                         CB_TEST_CELL_FLOOR_MV);
+                snprintf(line, sizeof(line), "cell %u at %u mV, below the %u mV floor", i + 1U,
+                         cell_mv[i], CB_TEST_CELL_FLOOR_MV);
                 print_line(line);
                 fail(CB_TEST_CELL_FLOOR, "cell below floor", BQ_OK);
                 return false;
@@ -298,8 +332,8 @@ static bool run_test(void) {
         vTaskDelay(pdMS_TO_TICKS(CB_TEST_PERIOD_MS / 2U));
     }
 
-    snprintf(line, sizeof(line), "CB_DONE after %lu s (timer %u s), done mask 0x%04X", (unsigned long)cb_test_elapsed_s,
-             CB_TEST_TIME_S, cb.done_mask);
+    snprintf(line, sizeof(line), "CB_DONE after %lu s (timer %u s), done mask 0x%04X",
+             (unsigned long)cb_test_elapsed_s, CB_TEST_TIME_S, cb.done_mask);
     print_line(line);
     if ((cb.done_mask & CB_TEST_CELL_MASK) != CB_TEST_CELL_MASK) {
         fail(CB_TEST_DONE_MASK, "CB_DONE but not every selected cell is done", BQ_OK);
@@ -307,7 +341,10 @@ static bool run_test(void) {
     }
 
     status = bq_cb_stop_all();
-    if (status != BQ_OK) { fail(CB_TEST_STOP_AFTER, "bq_cb_stop_all after CB_DONE", status); return false; }
+    if (status != BQ_OK) {
+        fail(CB_TEST_STOP_AFTER, "bq_cb_stop_all after CB_DONE", status);
+        return false;
+    }
 
     return true;
 }
@@ -361,8 +398,8 @@ static void vCbTestTask(void* pvParameters) {
 
     // failed: keep saying so, and leave the stack alone so its comm timeout shuts it down
     while (true) {
-        snprintf(line, sizeof(line), "FAILED at step %u (%s). Reset to run again.", (unsigned)cb_test_fail_step,
-                 bq_status_str(cb_test_fail_status));
+        snprintf(line, sizeof(line), "FAILED at step %u (%s). Reset to run again.",
+                 (unsigned)cb_test_fail_step, bq_status_str(cb_test_fail_status));
         print_line(line);
         vTaskDelay(pdMS_TO_TICKS(CB_TEST_FAIL_REPEAT_MS));
     }

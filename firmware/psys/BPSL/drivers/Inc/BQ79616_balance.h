@@ -55,28 +55,28 @@
 /* CB_CELLn_CTRL[TIME] codes, BQ79616 6.5.4.7.1 p151. Every code 0x01-0x1F is valid: 0x05-0x10 are
  * 10-120 min in 10 min steps, 0x11-0x1F are 150-540 min in 30 min steps and then 600 min. */
 typedef enum {
-    BQ_CB_TIME_10S    = 0x01,
-    BQ_CB_TIME_30S    = 0x02,
-    BQ_CB_TIME_60S    = 0x03,
-    BQ_CB_TIME_300S   = 0x04,
-    BQ_CB_TIME_10MIN  = 0x05,
+    BQ_CB_TIME_10S = 0x01,
+    BQ_CB_TIME_30S = 0x02,
+    BQ_CB_TIME_60S = 0x03,
+    BQ_CB_TIME_300S = 0x04,
+    BQ_CB_TIME_10MIN = 0x05,
     BQ_CB_TIME_120MIN = 0x10,
     BQ_CB_TIME_600MIN = 0x1F,
 } bq_cb_time_t;
 
 // bq_cb_get_remaining_s() result when the chip has no valid time: balancing stopped or never started
-#define BQ_CB_REMAINING_NONE    UINT32_MAX
+#define BQ_CB_REMAINING_NONE UINT32_MAX
 
 // One BQ79616's balancing state, from bq_cb_get_status()
 typedef struct bq_cb_status_t {
-    uint16_t done_mask;     // bit (n - 1) set: cell n's balancing has finished (CB_COMPLETE1/2)
-    uint8_t bal_stat;       // raw BAL_STAT, BQ_REG_BAL_STAT_* bits
-    bool running;           // CB_RUN: at least one cell is balancing (stays set while paused)
-    bool paused;            // CB_INPAUSE: paused by the die-temperature warning, OTCB or CB_PAUSE
-    bool ot_paused;         // OT_PAUSE_DET: the pause is from the die-temperature warning (or OTCB)
-    bool done;              // CB_DONE: every selected cell has finished
-    bool aborted_fault;     // ABORTFLT: stopped by an unmasked fault (stop_on_fault was set)
-    bool invalid_conf;      // INVALID_CBCONF: the last BAL_GO was refused (too many or adjacent cells)
+    uint16_t done_mask; // bit (n - 1) set: cell n's balancing has finished (CB_COMPLETE1/2)
+    uint8_t bal_stat;   // raw BAL_STAT, BQ_REG_BAL_STAT_* bits
+    bool running;       // CB_RUN: at least one cell is balancing (stays set while paused)
+    bool paused;        // CB_INPAUSE: paused by the die-temperature warning, OTCB or CB_PAUSE
+    bool ot_paused;     // OT_PAUSE_DET: the pause is from the die-temperature warning (or OTCB)
+    bool done;          // CB_DONE: every selected cell has finished
+    bool aborted_fault; // ABORTFLT: stopped by an unmasked fault (stop_on_fault was set)
+    bool invalid_conf;  // INVALID_CBCONF: the last BAL_GO was refused (too many or adjacent cells)
 } bq_cb_status_t;
 
 /**
@@ -97,7 +97,8 @@ typedef struct bq_cb_status_t {
  *         which); BQ_ERR_TIMEOUT if CB_RUN never sets; or the failing read/write's error.
  *         A failure after BAL_GO can leave this device balancing: call bq_cb_stop_all().
  */
-bq_status_t bq_cb_start(uint8_t dev_addr, uint16_t cell_mask, bq_cb_time_t time, bool stop_on_fault);
+bq_status_t bq_cb_start(uint8_t dev_addr, uint16_t cell_mask, bq_cb_time_t time,
+                        bool stop_on_fault);
 
 /**
  * @brief Stops balancing on every BQ79616: zeroes every CB_CELLn_CTRL and sends BAL_GO, the
@@ -117,7 +118,7 @@ bq_status_t bq_cb_stop_all(void);
  * @return BQ_OK; BQ_ERR_PARAM if status is NULL or dev_addr isn't in the chain (always, before
  *         bq_init()); or the failing read's error.
  */
-bq_status_t bq_cb_get_status(uint8_t dev_addr, bq_cb_status_t *status);
+bq_status_t bq_cb_get_status(uint8_t dev_addr, bq_cb_status_t* status);
 
 /**
  * @brief Reads the balancing time one cell has left (BAL_CTRL3[BAL_TIME_GO], then BAL_TIME).
@@ -128,4 +129,4 @@ bq_status_t bq_cb_get_status(uint8_t dev_addr, bq_cb_status_t *status);
  * @return BQ_OK; BQ_ERR_PARAM if an argument is invalid or before bq_init(); or the failing
  *         read/write's error.
  */
-bq_status_t bq_cb_get_remaining_s(uint8_t dev_addr, uint8_t cell, uint32_t *seconds);
+bq_status_t bq_cb_get_remaining_s(uint8_t dev_addr, uint8_t cell, uint32_t* seconds);
