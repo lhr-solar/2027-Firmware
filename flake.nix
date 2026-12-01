@@ -82,6 +82,8 @@
               # Make it executable
               chmod +x ./nix_hook.sh
               source ./nix_hook.sh
+            else
+              echo "ERROR: ./nix_hook.sh not found, dev shell setup skipped" >&2
             fi
 
             echo "Dev environment loaded for ${system}!"
