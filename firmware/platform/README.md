@@ -92,7 +92,7 @@ In PowerShell, run `usbipd list` and find the device with two COM ports next to 
 
 ![usbipd list showing the board](../../assets/usbipd_list.png)
 
-The first time, bind it from an **admin** PowerShell. This persists, so you only do it once per board:
+The first time, bind it from an **admin** PowerShell. `BUSID` is the first column of each device entry (`2-6` in the example above). This persists, so you only do it once per board:
 
 ```powershell
 usbipd bind --busid <BUSID>
