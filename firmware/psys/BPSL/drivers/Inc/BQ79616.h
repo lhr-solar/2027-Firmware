@@ -25,6 +25,8 @@
  *  5. bq_read_volt_temp() to take a new set of measurements, then bq_get_volts_mv() and
  *     bq_get_temps_mc() to fetch them per device. bq_read() and bq_write() as needed.
  *
+ *  6. Cell balancing is in BQ79616_balance.h, on top of this driver.
+ *
  *  A WAKE resets the BQ79616s, so steps 3 and 4 must run again after every bq_wake().
  *
  * Usage Notes:
@@ -52,7 +54,6 @@
  *
  * Not implemented yet (TODO):
  *
- *  - cell balancing
  *  - fault registers and the NFAULT pin (configured as an input, but never read)
  *  - re-check the WAKE ping length when the timer clock moves from 80 MHz to 96 MHz
  *    (see wake_tim_init() in BQ79616.c)
@@ -197,6 +198,12 @@ typedef enum {
 
 // Largest number of frames a read can return: a broadcast read gets one from every BQ79616 plus the bridge
 #define BQ_MAX_RESPONSE_FRAMES  (BQ_MAX_DEVICES + 1U)
+
+/**
+ * @brief Number of BQ79616s in the stack, from bq_init().
+ * @return num_devices, or 0 before bq_init() has succeeded.
+ */
+uint8_t bq_get_num_devices(void);
 
 /**
  * @brief Name of a status code, e.g. "BQ_ERR_TIMEOUT", for logs and prints.

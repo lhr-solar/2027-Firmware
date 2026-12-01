@@ -78,6 +78,11 @@ static inline bool dev_exists(uint8_t dev_addr)
     return dev_addr <= s_cfg.num_devices;
 }
 
+uint8_t bq_get_num_devices(void)
+{
+    return s_initialised ? s_cfg.num_devices : 0U;
+}
+
 const char *bq_status_str(bq_status_t status)
 {
     switch (status) {
