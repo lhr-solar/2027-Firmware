@@ -8,8 +8,9 @@
 // 4. Every CB_TEST_PERIOD_MS prints BAL_STAT, the time each balancing cell has left, the cell
 //    voltages and their change from the baseline (LED blue, toggling). Balancing cells should read
 //    lower and their neighbours higher while it runs.
-// 5. Passes when the chip reports CB_DONE with every selected cell done, then stops balancing,
-//    checks it stopped, and keeps printing cell voltages (LED solid green). Reset to run again.
+// 5. Balances forever, for heat characterization: when the chip reports CB_DONE with every
+//    selected cell done, it immediately starts the next CB_TEST_TIME_S cycle on the same cells.
+//    Each cycle's prints show the cycle number and the total time since the first start.
 //
 // On any failure, or a cell below CB_TEST_CELL_FLOOR_MV, or balancing running more than
 // CB_TEST_OVERRUN_S past its timer, it stops balancing, LED goes red, and it repeats the failure
@@ -17,7 +18,8 @@
 // BQ79616 down (which ends balancing even if the stop command failed).
 //
 // Probe: the CB pins of cells 1, 3, 5, 7 should show the balancing current; 2, 4, 6, 8 none.
-// GDB: `p cb_test_fail_step`, `p cb_test_fail_status`, `p cb_test_bal_stat`, `p cb_test_elapsed_s`.
+// GDB: `p cb_test_fail_step`, `p cb_test_fail_status`, `p cb_test_bal_stat`, `p cb_test_elapsed_s`,
+// `p cb_test_cycle`, `p cb_test_total_s`.
 #include "stm32xx_hal.h"
 #include "common.h"
 #include "StatusLEDs.h"
@@ -86,7 +88,9 @@ typedef enum {
 volatile cb_test_step_t cb_test_fail_step = CB_TEST_NONE;
 volatile bq_status_t cb_test_fail_status = BQ_OK;
 volatile uint8_t cb_test_bal_stat = 0U;   // last BAL_STAT read
-volatile uint32_t cb_test_elapsed_s = 0U; // seconds since bq_cb_start()
+volatile uint32_t cb_test_elapsed_s = 0U; // seconds since this cycle's bq_cb_start()
+volatile uint32_t cb_test_cycle = 0U;     // balancing cycles started, from 1
+volatile uint32_t cb_test_total_s = 0U;   // seconds since the first cycle's bq_cb_start()
 
 static void print_line(const char* line) {
     printf("%s\r\n", line);
@@ -217,8 +221,9 @@ static bq_status_t print_status(const bq_cb_status_t* cb, uint32_t elapsed_s) {
     return BQ_OK;
 }
 
-// One run. Returns true on a pass; on a failure, fail() has already reported it and stopped balancing.
-static bool run_test(void) {
+// Brings the chain up, then balances in back-to-back cycles forever. Returns only on a failure,
+// after fail() has reported it and stopped balancing.
+static void run_test(void) {
     uint16_t base_mv[BQ_NUM_CELLS];
     uint16_t cell_mv[BQ_NUM_CELLS];
     bq_cb_status_t cb;
@@ -228,17 +233,17 @@ static bool run_test(void) {
     status = bq_wake();
     if (status != BQ_OK) {
         fail(CB_TEST_WAKE, "bq_wake", status);
-        return false;
+        return;
     }
     status = bq_auto_address();
     if (status != BQ_OK) {
         fail(CB_TEST_AUTO_ADDRESS, "bq_auto_address", status);
-        return false;
+        return;
     }
     status = bq_config(CB_TEST_COMM_TIMEOUT);
     if (status != BQ_OK) {
         fail(CB_TEST_CONFIG, "bq_config", status);
-        return false;
+        return;
     }
     print_line("wake, auto-address, config OK");
 
@@ -246,107 +251,116 @@ static bool run_test(void) {
     status = bq_cb_stop_all();
     if (status != BQ_OK) {
         fail(CB_TEST_STOP_BEFORE, "bq_cb_stop_all before start", status);
-        return false;
+        return;
     }
 
     status = read_cells(base_mv);
     if (status != BQ_OK) {
         fail(CB_TEST_BASELINE, "baseline read", status);
-        return false;
+        return;
     }
     print_cells("baseline mV:", base_mv, NULL);
 
-    snprintf(line, sizeof(line), "starting CB: dev %u, mask 0x%04X, %u s, stop on fault %u",
-             CB_TEST_DEV, CB_TEST_CELL_MASK, CB_TEST_TIME_S, CB_TEST_STOP_ON_FAULT);
-    print_line(line);
-
-    status = bq_cb_start(CB_TEST_DEV, CB_TEST_CELL_MASK, CB_TEST_TIME, CB_TEST_STOP_ON_FAULT);
-    if (status != BQ_OK) {
-        if (status == BQ_ERR_VERIFY) {
-            explain_bal_stat(); // before fail(): its BAL_GO resets INVALID_CBCONF
-        }
-        fail(CB_TEST_START, "bq_cb_start", status);
-        return false;
-    }
-    const TickType_t start = xTaskGetTickCount();
-    print_line("CB running");
-
     bool first = true;
+    TickType_t first_start = 0U;
+
+    // one balancing cycle per pass, forever; every exit is a failure
     while (true) {
-        set_led(RGB_BLUE, true);
-        cb_test_elapsed_s = (uint32_t)((xTaskGetTickCount() - start) / configTICK_RATE_HZ);
+        cb_test_cycle++;
+        snprintf(line, sizeof(line),
+                 "cycle %lu: starting CB: dev %u, mask 0x%04X, %u s, stop on fault %u",
+                 (unsigned long)cb_test_cycle, CB_TEST_DEV, CB_TEST_CELL_MASK, CB_TEST_TIME_S,
+                 CB_TEST_STOP_ON_FAULT);
+        print_line(line);
 
-        status = read_cells(cell_mv);
+        status = bq_cb_start(CB_TEST_DEV, CB_TEST_CELL_MASK, CB_TEST_TIME, CB_TEST_STOP_ON_FAULT);
         if (status != BQ_OK) {
-            fail(CB_TEST_READ, "cell read while balancing", status);
-            return false;
-        }
-
-        status = bq_cb_get_status(CB_TEST_DEV, &cb);
-        if (status != BQ_OK) {
-            fail(CB_TEST_STATUS, "bq_cb_get_status", status);
-            return false;
-        }
-        cb_test_bal_stat = cb.bal_stat;
-
-        status = print_status(&cb, cb_test_elapsed_s);
-        if (status != BQ_OK) {
-            fail(CB_TEST_STATUS, "bq_cb_get_remaining_s", status);
-            return false;
-        }
-        print_cells("cells mV:", cell_mv, NULL);
-        print_cells("vs base: ", cell_mv, base_mv);
-
-        if (first) {
-            print_line("  (left s should start near 60; ~12 means BAL_TIME is in raw steps, see "
-                       "BQ79616_balance.c)");
-            first = false;
-        }
-
-        for (uint8_t i = 0U; i < BQ_NUM_CELLS; i++) {
-            if (cell_mv[i] < CB_TEST_CELL_FLOOR_MV) {
-                snprintf(line, sizeof(line), "cell %u at %u mV, below the %u mV floor", i + 1U,
-                         cell_mv[i], CB_TEST_CELL_FLOOR_MV);
-                print_line(line);
-                fail(CB_TEST_CELL_FLOOR, "cell below floor", BQ_OK);
-                return false;
+            if (status == BQ_ERR_VERIFY) {
+                explain_bal_stat(); // before fail(): its BAL_GO resets INVALID_CBCONF
             }
+            fail(CB_TEST_START, "bq_cb_start", status);
+            return;
+        }
+        const TickType_t start = xTaskGetTickCount();
+        if (cb_test_cycle == 1U) {
+            first_start = start;
+        }
+        print_line("CB running");
+
+        while (true) {
+            set_led(RGB_BLUE, true);
+            cb_test_elapsed_s = (uint32_t)((xTaskGetTickCount() - start) / configTICK_RATE_HZ);
+            cb_test_total_s = (uint32_t)((xTaskGetTickCount() - first_start) / configTICK_RATE_HZ);
+
+            status = read_cells(cell_mv);
+            if (status != BQ_OK) {
+                fail(CB_TEST_READ, "cell read while balancing", status);
+                return;
+            }
+
+            status = bq_cb_get_status(CB_TEST_DEV, &cb);
+            if (status != BQ_OK) {
+                fail(CB_TEST_STATUS, "bq_cb_get_status", status);
+                return;
+            }
+            cb_test_bal_stat = cb.bal_stat;
+
+            status = print_status(&cb, cb_test_elapsed_s);
+            if (status != BQ_OK) {
+                fail(CB_TEST_STATUS, "bq_cb_get_remaining_s", status);
+                return;
+            }
+            print_cells("cells mV:", cell_mv, NULL);
+            print_cells("vs base: ", cell_mv, base_mv);
+
+            if (first) {
+                print_line(
+                    "  (left s should start near 60; ~12 means BAL_TIME is in raw steps, see "
+                    "BQ79616_balance.c)");
+                first = false;
+            }
+
+            for (uint8_t i = 0U; i < BQ_NUM_CELLS; i++) {
+                if (cell_mv[i] < CB_TEST_CELL_FLOOR_MV) {
+                    snprintf(line, sizeof(line), "cell %u at %u mV, below the %u mV floor", i + 1U,
+                             cell_mv[i], CB_TEST_CELL_FLOOR_MV);
+                    print_line(line);
+                    fail(CB_TEST_CELL_FLOOR, "cell below floor", BQ_OK);
+                    return;
+                }
+            }
+
+            if (cb.done) {
+                break;
+            }
+            if (cb.aborted_fault || cb.invalid_conf || !cb.running) {
+                explain_bal_stat();
+                fail(CB_TEST_NOT_RUNNING, "balancing stopped without CB_DONE", BQ_OK);
+                return;
+            }
+            if (cb_test_elapsed_s > CB_TEST_TIME_S + CB_TEST_OVERRUN_S) {
+                fail(CB_TEST_OVERRUN, "no CB_DONE long after the timer should have run out", BQ_OK);
+                return;
+            }
+
+            StatusLEDs_ToggleHeartbeat();
+            vTaskDelay(pdMS_TO_TICKS(CB_TEST_PERIOD_MS / 2U));
+            StatusLEDs_ToggleHeartbeat();
+            vTaskDelay(pdMS_TO_TICKS(CB_TEST_PERIOD_MS / 2U));
         }
 
-        if (cb.done) {
-            break;
+        snprintf(line, sizeof(line),
+                 "cycle %lu: CB_DONE after %lu s (timer %u s), done mask 0x%04X, "
+                 "total %lu s",
+                 (unsigned long)cb_test_cycle, (unsigned long)cb_test_elapsed_s, CB_TEST_TIME_S,
+                 cb.done_mask, (unsigned long)cb_test_total_s);
+        print_line(line);
+        if ((cb.done_mask & CB_TEST_CELL_MASK) != CB_TEST_CELL_MASK) {
+            fail(CB_TEST_DONE_MASK, "CB_DONE but not every selected cell is done", BQ_OK);
+            return;
         }
-        if (cb.aborted_fault || cb.invalid_conf || !cb.running) {
-            explain_bal_stat();
-            fail(CB_TEST_NOT_RUNNING, "balancing stopped without CB_DONE", BQ_OK);
-            return false;
-        }
-        if (cb_test_elapsed_s > CB_TEST_TIME_S + CB_TEST_OVERRUN_S) {
-            fail(CB_TEST_OVERRUN, "no CB_DONE long after the timer should have run out", BQ_OK);
-            return false;
-        }
-
-        StatusLEDs_ToggleHeartbeat();
-        vTaskDelay(pdMS_TO_TICKS(CB_TEST_PERIOD_MS / 2U));
-        StatusLEDs_ToggleHeartbeat();
-        vTaskDelay(pdMS_TO_TICKS(CB_TEST_PERIOD_MS / 2U));
+        // straight into the next cycle: bq_cb_start() rewrites the timers and sends BAL_GO again
     }
-
-    snprintf(line, sizeof(line), "CB_DONE after %lu s (timer %u s), done mask 0x%04X",
-             (unsigned long)cb_test_elapsed_s, CB_TEST_TIME_S, cb.done_mask);
-    print_line(line);
-    if ((cb.done_mask & CB_TEST_CELL_MASK) != CB_TEST_CELL_MASK) {
-        fail(CB_TEST_DONE_MASK, "CB_DONE but not every selected cell is done", BQ_OK);
-        return false;
-    }
-
-    status = bq_cb_stop_all();
-    if (status != BQ_OK) {
-        fail(CB_TEST_STOP_AFTER, "bq_cb_stop_all after CB_DONE", status);
-        return false;
-    }
-
-    return true;
 }
 
 static void vCbTestTask(void* pvParameters) {
@@ -365,7 +379,6 @@ static void vCbTestTask(void* pvParameters) {
         .wake_tim_complementary = BQ79600_WAKE_TIM_COMPLEMENTARY,
         .num_devices = CB_TEST_NUM_DEVICES,
     };
-    uint16_t cell_mv[BQ_NUM_CELLS];
     char line[CB_TEST_LINE_LEN];
 
     // nothing touches the stack until someone is watching, so the whole run is on screen
@@ -380,20 +393,8 @@ static void vCbTestTask(void* pvParameters) {
     const bq_status_t init = bq_init(bq_cfg);
     if (init != BQ_OK) {
         fail(CB_TEST_INIT, "bq_init", init);
-    } else if (run_test()) {
-        set_led(RGB_GREEN, true);
-        print_line("PASS. Balancing stopped. Printing cell voltages; reset to run again.");
-
-        // keeps the stack awake and shows the cells settle back
-        while (true) {
-            const bq_status_t status = read_cells(cell_mv);
-            if (status != BQ_OK) {
-                fail(CB_TEST_READ, "cell read after pass", status);
-                break;
-            }
-            print_cells("cells mV:", cell_mv, NULL);
-            vTaskDelay(pdMS_TO_TICKS(CB_TEST_PERIOD_MS));
-        }
+    } else {
+        run_test(); // balances forever; returns only on a failure
     }
 
     // failed: keep saying so, and leave the stack alone so its comm timeout shuts it down
