@@ -203,9 +203,9 @@ If you're on WSL, you'll need to do the following
 
 Note that `2.23.0` is the most recent version at the time these docs were written. Replace as needed.
 
-With CubeProgrammer installed, you're almost there. CubeProgrammer needs permission to access the board's USB bootloader (`0483:df11`), which the dev shell handles for you: on first load it installs the udev rules in [`firmware/platform/udev/`](firmware/platform/udev/) and asks for `sudo` once.
+With CubeProgrammer installed, you're almost there. CubeProgrammer needs permission to access the board's USB bootloader (`0483:df11`). On Linux/WSL the dev shell handles this for you: on first load it installs the udev rules in [`firmware/platform/udev/`](firmware/platform/udev/) and asks for `sudo` once. macOS doesn't need anything.
 
-Now, if you put your MCU in "BOOT" and hook up a USB-C cable to your board, you should see a `STM32 Bootloader` device being advertised. Make sure to attach this on WSL.
+Now, if you put your MCU in "BOOT" and hook up a USB-C cable to your board, you should see a `STM32 Bootloader` device being advertised. On WSL, attach it with `usbipd` (it's a different device from your running board, so the first time it also needs its own `usbipd bind`).
 
 Just like before, there's one easy command to flash
 ```

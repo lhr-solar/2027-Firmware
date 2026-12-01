@@ -42,19 +42,47 @@ install_udev_rules() {
         return 1
     fi
 
-    # sudo prompts on /dev/tty, only try if we have one (or sudo needs no password)
-    if sudo -n true 2>/dev/null || { : >/dev/tty; } 2>/dev/null; then
-        echo "Installing LHR udev rules (sudo): ${outdated[*]##*/}" >&2
-        sudo install -m 644 "${outdated[@]}" "$dst_dir/" \
-            && sudo udevadm control --reload-rules \
-            && sudo udevadm trigger --subsystem-match=tty --subsystem-match=usb
-    else
-        echo "LHR udev rules missing or outdated, run: lhr_install_udev_rules" >&2
-        return 1
-    fi
+    echo "Installing LHR udev rules (sudo): ${outdated[*]##*/}" >&2
+    sudo install -m 644 "${outdated[@]}" "$dst_dir/" \
+        && sudo udevadm control --reload-rules \
+        && sudo udevadm trigger --subsystem-match=tty --subsystem-match=usb
 }
 
 if [[ "$OSTYPE" == linux* ]]; then
     export -f install_udev_rules
     install_udev_rules
+fi
+
+# --- serial port symlinks (macOS) ---
+# No udev on macOS, so mirror 99-lhr-cdc.rules: /dev/<board>_<port> -> /dev/cu.usbmodem*
+# Read from the USB descriptors in ioreg. /dev needs root and is rebuilt every boot.
+link_serial_ports() {
+    local want have link path
+    # "<link> <target>" per port from the USB descriptors
+    want="$(ioreg -r -c IOUSBHostDevice -l -w0 | awk -F'"' '
+        /^\+-o/                                          { lhr = 0; board = port = "" }
+        $2 == "idVendor"                                 { lhr = ($3 ~ /= 51966/) }   # 0xcafe
+        $2 == "USB Product Name"                         { board = $4 }
+        $2 == "USB Interface Name" || $2 == "kUSBString" { port = $4 }
+        $2 == "IOCalloutDevice" && lhr && board != "" {
+            name = board "_" (port != "" ? port : "port" (substr($4, length($4)) == "3"))
+            gsub(/[^A-Za-z0-9#+.:=@_-]/, "_", name)      # like udev string_escape=replace
+            print "/dev/" name " " $4
+        }' | sort)"
+    # same format for the links we already made
+    have="$(for link in /dev/*; do
+        [[ -L "$link" && "$(readlink "$link")" == /dev/cu.usbmodem* ]] && echo "$link $(readlink "$link")"
+    done | sort)"
+    [ "$want" = "$have" ] && return 0    # up to date, no sudo
+
+    echo "Updating LHR serial port links in /dev (sudo)" >&2
+    sudo find /dev/ -maxdepth 1 -type l -lname '/dev/cu.usbmodem*' -delete
+    while read -r link path; do
+        [ -n "$link" ] && sudo ln -sf "$path" "$link" && echo "  $link -> $path" >&2
+    done <<< "$want"
+}
+
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    export -f link_serial_ports
+    link_serial_ports
 fi
