@@ -58,15 +58,15 @@ fi
 # Read from the USB descriptors in ioreg. /dev needs root and is rebuilt every boot.
 link_serial_ports() {
     local want have link path
-    # "<link> <target>" per port from the USB descriptors
+    # "<link> <target>" per port. ioreg nests each CDC port as
+    #   +-o <board>@<loc> > +-o <port name>@0 (control) > +-o IOUSBHostInterface@1 (data) > IOCalloutDevice
     want="$(ioreg -r -c IOUSBHostDevice -l -w0 | awk -F'"' '
-        /^\+-o/                                          { lhr = 0; board = port = "" }
-        $2 == "idVendor"                                 { lhr = ($3 ~ /= 51966/) }   # 0xcafe
-        $2 == "USB Product Name"                         { board = $4 }
-        $2 == "USB Interface Name" || $2 == "kUSBString" { port = $4 }
-        $2 == "IOCalloutDevice" && lhr && board != "" {
-            name = board "_" (port != "" ? port : "port" (substr($4, length($4)) == "3"))
-            gsub(/[^A-Za-z0-9#+.:=@_-]/, "_", name)      # like udev string_escape=replace
+        /^\+-o/                    { lhr = 0 }
+        $2 == "idVendor"           { lhr = ($3 ~ /= 51966/) }   # 0xcafe
+        $2 == "USB Product Name"   { board = $4 }
+        /<class IOUSBHostInterface/ && !/-o IOUSBHostInterface@/ { port = $0; sub(/^[ |]*\+-o /, "", port); sub(/@[0-9]+  <.*/, "", port) }
+        $2 == "IOCalloutDevice" && lhr {
+            name = board "_" port; gsub(/[^A-Za-z0-9#+.:=@_-]/, "_", name)   # like udev string_escape=replace
             print "/dev/" name " " $4
         }' | sort)"
     # same format for the links we already made

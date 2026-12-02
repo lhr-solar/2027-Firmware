@@ -80,7 +80,7 @@ The actual call to `LOG` is similar to `printf`, except for two additional param
 
 **1. Reset the board.** After flashing code that uses logging, press RST. The board enumerates as one USB device with two serial ports.
 
-**2. Attach it to WSL** (skip this on native Linux).
+**2. Attach it to WSL** (skip this on native Linux or macOS).
 
 If you don't have `usbipd` yet, [install it here](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
 
