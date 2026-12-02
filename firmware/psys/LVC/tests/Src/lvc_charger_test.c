@@ -2,9 +2,6 @@
 
 volatile charger_status_t charger_status = CHARGER_DIHSABLED;
 
-#define CHG_PG_ASSERTED GPIO_PIN_SET
-#define CHG_CC_ASSERTED GPIO_PIN_RESET
-
 #define LOOP_PERIOD_MS 500
 
 int main() {
@@ -14,7 +11,7 @@ int main() {
     Charger_Init();
 
     // initialized to OFF
-    if (HAL_GPIO_ReadPin(CHARGE_EN_PORT, CHARGE_EN_PIN) == CHARGER_EN_ACTIVE || HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_CC_PORT) == pg_good || HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == cc_active) {
+    if (HAL_GPIO_ReadPin(CHARGE_EN_PORT, CHARGE_EN_PIN) == CHARGER_EN_ACTIVE || HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_CC_PIN) == CHG_PG_ASSERTED || HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == CHG_CC_ASSERTED) {
         Error_Handler();
     }
 
@@ -30,7 +27,7 @@ int main() {
 
     // test turning OFF
     Charger_Write(CHARGER_OFF);
-    if (HAL_GPIO_ReadPin(CHARGE_EN_PORT, CHARGE_EN_PIN) == CHARGER_EN_ACTIVE || HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_CC_PORT) == pg_good || HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == cc_active) {
+    if (HAL_GPIO_ReadPin(CHARGE_EN_PORT, CHARGE_EN_PIN) == CHARGER_EN_ACTIVE || HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_CC_PIN) == CHG_PG_ASSERTED || HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == CHG_CC_ASSERTED) {
         Error_Handler();
     }
 
@@ -62,7 +59,7 @@ int main() {
         }
 
         statusLEDs_toggle(HEARTBEAT_LED);
-        HAL_Delay(500);
+        HAL_Delay(LOOP_PERIOD_MS);
     }
     return 0;
 }
