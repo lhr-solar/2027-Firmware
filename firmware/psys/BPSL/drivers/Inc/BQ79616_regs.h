@@ -96,6 +96,10 @@
 
 #define BQ_REG_TSREF_HI (0x058C) /* BQ79616 6.5.4.6.18 p140 */
 
+/* Die temperature 1 (main ADC, converted every round robin), HI then LO: signed, 0x0000 = 0 C.
+ * BQ79616 6.5.4.6.27 p144, 6.3.2.1.2.1 p24 */
+#define BQ_REG_DIETEMP1_HI (0x05AE)
+
 // ---- BQ79616 cell balancing (used by BQ79616_balance.c) ---------------------------------------
 
 /* BQ79616 6.5.4.7.1 p150: CB_CELL16_CTRL = 0x0318 ... CB_CELL1_CTRL = 0x0327, TIME[4:0] each */
@@ -141,6 +145,7 @@
 #define BQ_TSREF_UV_PER_LSB_X100 \
     16954 /* VLSB_TSREF = 169.54 uV/LSB, BQ79616 5.5 p10; x100 to stay integer */
 #define BQ_ADC_RESULT_INVALID ((int16_t)0x8000) /* result register reset value: never converted */
+#define BQ_DIETEMP_MC_PER_LSB 25 /* VLSB_MAIN_DIETEMP1 = 0.025 C/LSB, BQ79616 5.5 p10 */
 #define BQ_AFE_SETTLE_MS \
     4U /* tAFE_SETTLE, BQ79616 5.6 p15; needed after a NUM_CELL change (6.3.2.1.3.1 p26) */
 #define BQ_ADC_SINGLE_RUN_MS \
