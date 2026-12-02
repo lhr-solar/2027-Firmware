@@ -3,6 +3,9 @@
 #include "pinDefs.h"
 #include "stm32xx_hal.h"
 
+#define CHARGER_EN_ACTIVE GPIO_PIN_SET 
+#define CHARGER_EN_INACTIVE GPIO_PIN_RESET
+
 typedef enum {
     CHARGER_OFF,
     CHARGER_ON

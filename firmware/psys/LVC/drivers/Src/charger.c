@@ -4,9 +4,6 @@
 // PG open drain active high
 // CC open drain active low
 
-#define CHARGER_EN_ACTIVE GPIO_PIN_SET 
-#define CHARGER_EN_INACTIVE GPIO_PIN_RESET
-
 static charger_command_t lastCommand = CHARGER_OFF; 
 
 void Charger_Init(void) {
