@@ -35,8 +35,8 @@ void Charger_Write(charger_command_t newState) {
 }
 
 charger_status_t Charger_ReadStatus(void) {
-    bool pg_good = HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_PG_PIN) == GPIO_PIN_SET;
-    bool cc_active = HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == GPIO_PIN_RESET;
+    bool pg_good = HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_PG_PIN) == CHG_PG_ASSERTED;
+    bool cc_active = HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == CHG_CC_ASSERTED;
     if(lastCommand == CHARGER_ON) {
         if(!pg_good && cc_active) {
             return CHARGER_CC;
