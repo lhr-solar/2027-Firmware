@@ -7,7 +7,7 @@ int main() {
     HAL_Init();
     SystemClock_Config();
 
-    Heartbeat_Clock_Init();               // enable clock for LED_PORT
+    Heartbeat_Clock_Init(); // enable clock for LED_PORT
 
     while (1) {
     }
