@@ -194,7 +194,7 @@ void Contactors_Init() {
         GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
         HAL_GPIO_Init(contactor->sense_pin.port, &GPIO_InitStruct);
 
-        contactor->state = CONTACTOR_OPEN;  // default to open on bootup
+        contactor->state = CONTACTOR_OPEN; // default to open on bootup
 
         contactor->callback_faulted = false;
 
