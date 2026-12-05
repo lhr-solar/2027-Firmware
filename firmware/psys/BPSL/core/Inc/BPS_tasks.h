@@ -8,10 +8,10 @@
                       Task_##Task##_Stack_Array, &Task_##Task##_Buffer)
 
 // Task Priorities
-#define TASK_INIT_PRIO            (tskIDLE_PRIORITY + 1)
-#define TASK_SMB_MONITOR_PRIO     (tskIDLE_PRIORITY + 3)
-#define TASK_CURRENT_MONITOR_PRIO (tskIDLE_PRIORITY + 2)
-#define TASK_TEST_PRIO            (tskIDLE_PRIORITY + 4)
+#define TASK_INIT_PRIO            (tskIDLE_PRIORITY + 4)
+#define TASK_SMB_MONITOR_PRIO     (tskIDLE_PRIORITY + 2)
+#define TASK_CURRENT_MONITOR_PRIO (tskIDLE_PRIORITY + 3)
+#define TASK_TEST_PRIO            (tskIDLE_PRIORITY + 1)
 
 // Task Stack Sizes
 #define TASK_INIT_STACK_SIZE            (configMINIMAL_STACK_SIZE * 2)
