@@ -1,5 +1,6 @@
 # Platform test build
-# thin wrapper -- every target just calls cmake
+# only `make` configures and builds; every other target works on the
+# existing build and fails if there isn't one
 
 BUILD_DIR := build
 TOOLCHAIN := cmake/toolchain.cmake
@@ -8,7 +9,7 @@ TEST ?= blinky
 
 TIDY ?= OFF
 
-.PHONY: all test-all configure flash flash-usb erase dump-symbols dump_size clean format format-check
+.PHONY: all test-all configure flash flash-usb erase dump-symbols dump-size clean format format-check
 
 all: configure
 	cmake --build $(BUILD_DIR) --target App
@@ -16,20 +17,20 @@ all: configure
 configure:
 	cmake -B $(BUILD_DIR) -G Ninja -DCMAKE_TOOLCHAIN_FILE=$(TOOLCHAIN) -DTEST=$(TEST) -DCLANG_TIDY=$(TIDY)
 
-flash: configure
+flash:
 	cmake --build $(BUILD_DIR) --target flash
 
-flash-usb: configure
+flash-usb:
 	cmake --build $(BUILD_DIR) --target flash-usb
 
-erase: configure
+erase:
 	cmake --build $(BUILD_DIR) --target erase
 
-dump-symbols: configure
+dump-symbols:
 	cmake --build $(BUILD_DIR) --target dump-symbols
 
-dump_size: configure
-	cmake --build $(BUILD_DIR) --target dump_size
+dump-size:
+	cmake --build $(BUILD_DIR) --target dump-size
 
 clean:
 	cmake --build $(BUILD_DIR) --target clean
