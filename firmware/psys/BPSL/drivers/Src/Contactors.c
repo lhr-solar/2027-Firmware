@@ -4,7 +4,7 @@
 static SemaphoreHandle_t contactors_mutex = NULL;
 static StaticSemaphore_t contactors_mutex_buffer;
 
-bool contactor_is_initialized = false;
+static bool contactor_is_initialized = false;
 
 // designated initializers keep names tied to the enum even if its order changes
 const char* CONTACTOR_NAMES[NUM_CONTACTORS] = {[HV_PLUS_CONTACTOR] = "HV Plus Contactor",
@@ -16,6 +16,9 @@ static contactor_t contactors[NUM_CONTACTORS];
 
 // get physical state
 contactor_state_t Contactors_Get(contactor_num_t contactor_num) {
+
+    if (!contactor_is_initialized)
+        return CONTACTOR_ERROR;
 
     // check that contactor exists
     if ((contactor_num < 0) || (contactor_num >= NUM_CONTACTORS)) {
@@ -29,6 +32,9 @@ contactor_state_t Contactors_Get(contactor_num_t contactor_num) {
 
 // determines if the contactor physical state matches the expected state
 contactor_state_t Contactors_Verify(contactor_num_t contactor_num) {
+
+    if (!contactor_is_initialized)
+        return CONTACTOR_ERROR;
 
     // check that contactor exists
     if ((contactor_num < 0) || (contactor_num >= NUM_CONTACTORS)) {
@@ -187,7 +193,7 @@ void Contactors_Init() {
         GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
         HAL_GPIO_Init(contactor->sense_pin.port, &GPIO_InitStruct);
 
-        contactor->state = Contactors_Get(contactor_num);
+        contactor->state = CONTACTOR_OPEN;  // default to open on bootup
 
         contactor->callback_faulted = false;
 

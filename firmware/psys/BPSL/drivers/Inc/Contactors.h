@@ -6,7 +6,7 @@
 
 /** * @brief Time to wait for the physical contactor to settle before reading feedback. 
  */
-#define CONTACTOR_SENSE_DELAY_TICKS pdMS_TO_TICKS(1000)
+#define CONTACTOR_SENSE_DELAY_TICKS pdMS_TO_TICKS(100)
 
 /** * @brief Maximum blocking time in milliseconds for contactor callbacks. 
  */
