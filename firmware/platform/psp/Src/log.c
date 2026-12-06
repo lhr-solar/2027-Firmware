@@ -12,7 +12,8 @@
 #endif
 
 // A whole message must fit in the TX FIFO, or the space wait never succeeds
-_Static_assert(MAX_LOG_SIZE <= CFG_TUD_CDC_TX_BUFSIZE, "MAX_LOG_SIZE must fit in CFG_TUD_CDC_TX_BUFSIZE");
+_Static_assert(MAX_LOG_SIZE <= CFG_TUD_CDC_TX_BUFSIZE,
+               "MAX_LOG_SIZE must fit in CFG_TUD_CDC_TX_BUFSIZE");
 
 #ifndef NUM_LOG_BUFFERS
     #define NUM_LOG_BUFFERS (5)

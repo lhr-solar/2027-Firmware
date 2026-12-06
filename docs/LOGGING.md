@@ -130,7 +130,7 @@ No baud rate is needed over USB. Nothing prints until a terminal opens the port,
 
 Here's an example run of [`tests/Src/log_test.c`](../firmware/platform/tests/Src/log_test.c):
 
-![terminal showing log_test output](../assets/picocom_log_test.png)
+![terminal showing log_test output](../assets/tio_log_test.png)
 
 ## Limits
 
