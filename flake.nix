@@ -32,6 +32,7 @@
             pkgs.pkg-config
             pkgs.ncurses
             pkgs.picocom
+            pkgs.tio
             pkgs.minicom
             pkgs.git
             pkgs.wget

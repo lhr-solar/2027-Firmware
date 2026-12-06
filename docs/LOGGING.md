@@ -24,14 +24,19 @@ Here's a minimal example of using logging to get you started. You can also refer
 ```c
 #include "log.h"
 
-#define CDC_LOGGING_PORT    0 // specify port # and use
+#define BOARD_NAME      "VCU"
+// assign macros to CDC ports
+#define CDC_LOG_NAME    "Serial Logging"
+#define CDC_LOG_PORT    0
+#define CDC_SLCAN_NAME  "SLCAN"
+#define CDC_SLCAN_PORT  1
 
 StaticTask_t myTaskBuffer;
 StackType_t myTaskStack[configMINIMAL_STACK_SIZE];
 
 void MyTask(void* argument) {
     while (1) {
-        LOG(CDC_LOGGING_PORT, L_INFO, "yipeeeee\n\r");
+        LOG(CDC_LOG_PORT, L_INFO, "yipeeeee\n\r");
         vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
@@ -42,8 +47,8 @@ int main(void) {
 
     log_init_t init = {
         .levels = LOG_BIT(L_ERROR) | LOG_BIT(L_WARN) | LOG_BIT(L_INFO),
-        .board_name = "VCU",
-        .port_names = {"Serial Logging", "SLCAN"},
+        .board_name = BOARD_NAME,
+        .port_names = {CDC_LOG_NAME, CDC_SLCAN_NAME},
     };
     // also inits USB and starts the USB poll task
     log_init(&init);
@@ -80,27 +85,12 @@ The actual call to `LOG` is similar to `printf`, except for two additional param
 
 **1. Reset the board.** After flashing code that uses logging, press RST. The board enumerates as one USB device with two serial ports.
 
-**2. Attach it to WSL** (skip this on native Linux or macOS).
+**2. WSL only: install `usbipd`.** WSL can't see USB devices on its own, so `usbipd` passes them through from Windows. If you don't have it yet, [install it here](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
 
-If you don't have `usbipd` yet, [install it here](https://learn.microsoft.com/en-us/windows/wsl/connect-usb).
+That's all you need to do. You don't run any `usbipd` commands yourself, because the dev shell handles it:
 
-In PowerShell, run `usbipd list` and find the device with two COM ports next to it:
-
-![usbipd list showing the board](../assets/usbipd_list.png)
-
-The first time, bind it from an **admin** PowerShell. `BUSID` is the first column of each device entry (`2-6` in the example above). This persists, so you only do it once per board:
-
-```powershell
-usbipd bind --busid <BUSID>
-```
-
-Then attach it (every time you replug):
-
-```powershell
-usbipd attach --wsl --busid <BUSID>
-```
-
-Tip: the **USBIP Connect** VS Code extension lets you attach and detach from your editor.
+- The first time it loads, Windows shows an admin (UAC) prompt. Approve it once, and LHR boards are allowed to attach to WSL from then on.
+- Every time it loads, it makes sure a background process is running that attaches any LHR board to WSL as soon as you plug it in, on any USB port. It also re-attaches the board after every reset or replug. The process keeps running until you reboot or run `wsl --shutdown`, and the next shell load starts it again.
 
 **3. Check WSL sees it.** `lsusb` should list `LHR <board_name>` (`LHR Board` if you didn't set one):
 
@@ -118,27 +108,34 @@ With the quick start config:
 ```bash
 # WSL / Linux
 ls /dev/VCU_*                       # /dev/VCU_Serial_Logging  /dev/VCU_SLCAN
-picocom /dev/VCU_Serial_Logging     # quit with Ctrl-A Ctrl-X
+tio /dev/VCU_Serial_Logging         # quit with Ctrl-T q
 
 # macOS
 ls ~/dev/VCU_*                      # ~/dev/VCU_Serial_Logging  ~/dev/VCU_SLCAN
-picocom ~/dev/VCU_Serial_Logging
+tio ~/dev/VCU_Serial_Logging
 ```
 
 On WSL / Linux, the first time, the dev shell asks for `sudo` to install the udev rule that creates these names.
 
-**macOS only:** skip steps 2 and 3, and click "Allow" if it asks to let the accessory connect. The port names are set up when the dev shell loads. If you plug the board in after that, or move it to a different physical USB port on your computer, run `direnv reload`. The links stay in `~/dev` until you delete them, so they keep working across unplugs and reboots as long as you use the same USB port.
+🍎**macOS only🍏:** skip steps 2 and 3, and click "Allow" if it asks to let the accessory connect. The port names are set up when the dev shell loads. If you plug the board in after that, or move it to a different physical USB port on your computer, run `direnv reload`. The links stay in `~/dev` until you delete them, so they keep working across unplugs and reboots as long as you use the same USB port.
+
+`tio` is a serial terminal that comes with the dev shell. When the board resets, `tio` searches for the port and reconnects once it's back. How long that takes depends on your OS:
+
+| OS | Reconnect after reset |
+|---|---|
+| Native Linux / macOS | Instant (about a second) |
+| WSL | About 5 seconds, since the board has to be passed back through from Windows |
 
 No baud rate is needed over USB. Nothing prints until a terminal opens the port, since `LOG()` returns `-1` while nothing is connected.
 
 Here's an example run of [`tests/Src/log_test.c`](../firmware/platform/tests/Src/log_test.c):
 
-![picocom showing log_test output](../assets/picocom_log_test.png)
+![terminal showing log_test output](../assets/picocom_log_test.png)
 
 ## Limits
 
 - **Message size:** 511 bytes including the prefix. Longer messages are cut off. Override with `MAX_LOG_SIZE`.
 - **Blocking:** `LOG()` waits if another task is logging to the same port or the host isn't reading fast enough. It gives up after about 100 ms for the port (`LOG_MTX_DELAY_TICKS`) and 250 ms for USB buffer space (`LOG_TX_TIMEOUT_TICKS`), then drops the whole message and returns `-1`. Nothing partial is ever sent.
-- **Slow terminals cause drops.** Try to use serial applications that output directly to your terminal. PuTTY and other GUI clients read much more slowly than terminal-native clients like `picocom`.
+- **Slow terminals cause drops.** Try to use serial applications that output directly to your terminal. PuTTY and other GUI clients read much more slowly than terminal-native clients like `tio`.
 - **Tasks per port:** each task gets a log buffer from a pool of 5 per port (`NUM_LOG_BUFFERS`). Beyond 5 tasks, tasks share buffers and wait on each other.
 - **Formatting** uses nanoprintf, which supports floats, field width and precision.

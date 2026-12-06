@@ -53,8 +53,43 @@ if [[ "$OSTYPE" == linux* ]]; then
     install_udev_rules
 fi
 
+# --- usbipd (WSL) ---
+# WSL only sees USB devices that usbipd passes through from Windows. This keeps every LHR
+# board (cafe:4002) attached to WSL, on any USB port, including after resets and replugs.
+lhr_attach_loop() {
+    local busid
+    while :; do
+        for busid in $(usbipd.exe list | awk '$2 == "cafe:4002" && !/Attached/ { print $1 }'); do
+            usbipd.exe attach --wsl --busid "$busid"
+        done
+        sleep 1   # each check is a usbipd.exe call, ~0.1 s and ~40 ms of Windows CPU
+    done
+}
+
+setup_usbipd() {
+    local policies
+    flock -n /tmp/lhr-usbipd.lock true || return 0   # attach loop already running
+    if ! policies="$(usbipd.exe policy list 2>/dev/null)"; then
+        echo "usbipd not found or out of date, LHR boards won't attach to WSL. Install it: https://learn.microsoft.com/en-us/windows/wsl/connect-usb" >&2
+        return 1
+    fi
+    # lets `usbipd attach` take any LHR board without a per-board `usbipd bind` (admin, once)
+    if ! grep -qi 'Allow *AutoBind.*cafe:4002' <<< "$policies"; then
+        echo "Allowing LHR boards in usbipd, approve the Windows admin prompt" >&2
+        powershell.exe -NoProfile -Command "Start-Process usbipd -Verb RunAs -Wait -WindowStyle Hidden \
+            -ArgumentList 'policy add --effect Allow --operation AutoBind --hardware-id cafe:4002'" || return 1
+    fi
+    # setsid: outlives the shell; flock: one loop even if several shells load at once
+    setsid flock -n /tmp/lhr-usbipd.lock bash -c "$(declare -f lhr_attach_loop); lhr_attach_loop" \
+        </dev/null >>/tmp/lhr-usbipd.log 2>&1 & disown
+}
+
+if grep -qi microsoft /proc/version 2>/dev/null; then
+    setup_usbipd
+fi
+
 # --- serial port symlinks (macOS) ---
-# No udev on macOS, so mirror 99-lhr-cdc.rules: ~/dev/<board>_<port> -> /dev/cu.usbmodem*
+# No udev on macOS, so mirror 72-lhr-cdc.rules: ~/dev/<board>_<port> -> /dev/cu.usbmodem*
 # Read from the USB descriptors in ioreg. Lives in ~/dev since /dev needs root and is rebuilt every boot.
 link_serial_ports() {
     local dir="$HOME/dev" want link path

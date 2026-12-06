@@ -11,6 +11,9 @@
     #define MAX_LOG_SIZE (512)
 #endif
 
+// A whole message must fit in the TX FIFO, or the space wait never succeeds
+_Static_assert(MAX_LOG_SIZE <= CFG_TUD_CDC_TX_BUFSIZE, "MAX_LOG_SIZE must fit in CFG_TUD_CDC_TX_BUFSIZE");
+
 #ifndef NUM_LOG_BUFFERS
     #define NUM_LOG_BUFFERS (5)
 #endif
@@ -190,6 +193,11 @@ int LOG(uint8_t port, loggingLevel_t level, const char* fmt, ...) {
         prefix = 0;
     } else {
         prefix = npf_snprintf(pbuf->buffer, MAX_LOG_SIZE, "%s ", name);
+        // if MAX_LOG_SIZE is overriden somehow to be < prefix, truncate to prevent out of bounds
+        // if this happens, the end is near
+        if (prefix >= MAX_LOG_SIZE) {
+            prefix = MAX_LOG_SIZE - 1;
+        }
     }
 
     int const body = npf_vsnprintf(pbuf->buffer + prefix, MAX_LOG_SIZE - prefix, fmt, val);
