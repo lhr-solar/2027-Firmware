@@ -106,16 +106,28 @@ Tip: the **USBIP Connect** VS Code extension lets you attach and detach from you
 
 ![lsusb showing LHR Board](../assets/lsusb_board.png)
 
-**4. Open the port.** The dev shell names each port after your `log_init_t` config, as `/dev/<board_name>_<port_name>` (spaces become `_`). With the quick start config:
+**4. Open the port.** The dev shell names each port after your `log_init_t` config, as `<board_name>_<port_name>` (spaces become `_`). Where it lives depends on your OS:
+
+| OS | Port path |
+|---|---|
+| WSL / Linux | `/dev/<board_name>_<port_name>` |
+| macOS | `~/dev/<board_name>_<port_name>` |
+
+With the quick start config:
 
 ```bash
+# WSL / Linux
 ls /dev/VCU_*                       # /dev/VCU_Serial_Logging  /dev/VCU_SLCAN
 picocom /dev/VCU_Serial_Logging     # quit with Ctrl-A Ctrl-X
+
+# macOS
+ls ~/dev/VCU_*                      # ~/dev/VCU_Serial_Logging  ~/dev/VCU_SLCAN
+picocom ~/dev/VCU_Serial_Logging
 ```
 
-This works the same on WSL, Linux and macOS (on macOS skip steps 2 and 3, and click "Allow" if it asks to let the accessory connect). The first time, the dev shell asks for `sudo` to set this up.
+On WSL / Linux, the first time, the dev shell asks for `sudo` to install the udev rule that creates these names.
 
-**macOS only:** the port names are set up when the dev shell loads. If you plug the board in after that, or move it to a different physical USB port on your computer, run `direnv reload`.
+**macOS only:** skip steps 2 and 3, and click "Allow" if it asks to let the accessory connect. The port names are set up when the dev shell loads. If you plug the board in after that, or move it to a different physical USB port on your computer, run `direnv reload`. The links stay in `~/dev` until you delete them, so they keep working across unplugs and reboots as long as you use the same USB port.
 
 No baud rate is needed over USB. Nothing prints until a terminal opens the port, since `LOG()` returns `-1` while nothing is connected.
 

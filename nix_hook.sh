@@ -54,31 +54,27 @@ if [[ "$OSTYPE" == linux* ]]; then
 fi
 
 # --- serial port symlinks (macOS) ---
-# No udev on macOS, so mirror 99-lhr-cdc.rules: /dev/<board>_<port> -> /dev/cu.usbmodem*
-# Read from the USB descriptors in ioreg. /dev needs root and is rebuilt every boot.
+# No udev on macOS, so mirror 99-lhr-cdc.rules: ~/dev/<board>_<port> -> /dev/cu.usbmodem*
+# Read from the USB descriptors in ioreg. Lives in ~/dev since /dev needs root and is rebuilt every boot.
 link_serial_ports() {
-    local want have link path
+    local dir="$HOME/dev" want link path
     # "<link> <target>" per port. ioreg nests each CDC port as
     #   +-o <board>@<loc> > +-o <port name>@0 (control) > +-o IOUSBHostInterface@1 (data) > IOCalloutDevice
-    want="$(ioreg -r -c IOUSBHostDevice -l -w0 | awk -F'"' '
+    want="$(ioreg -r -c IOUSBHostDevice -l -w0 | awk -F'"' -v dir="$dir" '
         /^\+-o/                    { lhr = 0 }
         $2 == "idVendor"           { lhr = ($3 ~ /= 51966/) }   # 0xcafe
         $2 == "USB Product Name"   { board = $4 }
         /<class IOUSBHostInterface/ && !/-o IOUSBHostInterface@/ { port = $0; sub(/^[ |]*\+-o /, "", port); sub(/@[0-9]+  <.*/, "", port) }
         $2 == "IOCalloutDevice" && lhr {
             name = board "_" port; gsub(/[^A-Za-z0-9#+.:=@_-]/, "_", name)   # like udev string_escape=replace
-            print "/dev/" name " " $4
+            print dir "/" name " " $4
         }' | sort)"
-    # same format for the links we already made
-    have="$(for link in /dev/*; do
-        [[ -L "$link" && "$(readlink "$link")" == /dev/cu.usbmodem* ]] && echo "$link $(readlink "$link")"
-    done | sort)"
-    [ "$want" = "$have" ] && return 0    # up to date, no sudo
-
-    echo "Updating LHR serial port links in /dev (sudo)" >&2
-    sudo find /dev/ -maxdepth 1 -type l -lname '/dev/cu.usbmodem*' -delete
+    # Only touch links for boards plugged in now; the rest stay until deleted.
     while read -r link path; do
-        [ -n "$link" ] && sudo ln -sf "$path" "$link" && echo "  $link -> $path" >&2
+        [ -n "$link" ] && [ "$(readlink "$link")" != "$path" ] || continue   # up to date
+        mkdir -p "$dir"
+        find "$dir/" -maxdepth 1 -type l -lname "$path" -delete   # another board's old link to this port
+        ln -sf "$path" "$link" && echo "  $link -> $path" >&2
     done <<< "$want"
 }
 
