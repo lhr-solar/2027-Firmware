@@ -20,8 +20,8 @@
 #define TASK_TEST_STACK_SIZE            (configMINIMAL_STACK_SIZE * 2)
 
 // Task Delays
-#define TASK_SMB_MONITOR_DELAY_MS     290
-#define TASK_CURRENT_MONITOR_DELAY_MS 90
+#define TASK_SMB_MONITOR_DELAY_MS     (100) // Chosen arbitrarily
+#define TASK_CURRENT_MONITOR_DELAY_MS (20)  // Chosen arbitrarily
 
 // (exposed so that tests can init tasks)
 // Task Stack Arrays
