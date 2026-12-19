@@ -15,7 +15,7 @@ static void can_task(void* pvParameters) {
         // ErrorStateIndicator
         .BitRateSwitch = FDCAN_BRS_OFF,
         .FDFormat = FDCAN_CLASSIC_CAN,
-        .TxEventFifoControl = FDCAN_STORE_TX_EVENTS,       
+        .TxEventFifoControl = FDCAN_STORE_TX_EVENTS,
     };
     // send x1234 to 0x001
     uint8_t tx_data[8] = {0};
@@ -59,15 +59,8 @@ int main(void) {
 
     CAN_Init(FDCAN_MODE);
 
-    xTaskCreateStatic(
-        can_task,
-        "Can_Task",
-        sizeof(can_task_stack),
-        NULL,
-        tskIDLE_PRIORITY + 2,
-        can_task_stack,
-        &can_task_buffer
-    );
+    xTaskCreateStatic(can_task, "Can_Task", sizeof(can_task_stack), NULL, tskIDLE_PRIORITY + 2,
+                      can_task_stack, &can_task_buffer);
 
     vTaskStartScheduler();
     while (1) {

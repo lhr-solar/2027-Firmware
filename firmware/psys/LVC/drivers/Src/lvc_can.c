@@ -50,7 +50,7 @@ void CAN_Init(uint32_t mode) {
     }
 }
 
-void HAL_FDCAN_MspInit(FDCAN_HandleTypeDef *hfdcan) {
+void HAL_FDCAN_MspInit(FDCAN_HandleTypeDef* hfdcan) {
     GPIO_InitTypeDef GPIO_InitStruct = {0};
     RCC_PeriphCLKInitTypeDef PeriphClkInit = {0};
 
@@ -73,7 +73,7 @@ void HAL_FDCAN_MspInit(FDCAN_HandleTypeDef *hfdcan) {
     HAL_NVIC_EnableIRQ(FDCAN2_IT0_IRQn);
 }
 
-void HAL_FDCAN_MspDeInit(FDCAN_HandleTypeDef *hfdcan) {
+void HAL_FDCAN_MspDeInit(FDCAN_HandleTypeDef* hfdcan) {
     __HAL_RCC_FDCAN_CLK_DISABLE();
 
     HAL_GPIO_DeInit(CAN_TX_PORT, CAN_TX_PIN | CAN_RX_PIN);
