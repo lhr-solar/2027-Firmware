@@ -10,6 +10,7 @@ static rgb_led_handle_t rgb_led;
 #define CHARGER_OFF_SETTLE_MS 500
 #define CHARGER_TOGGLE_MS     500
 #define CHARGER_ON_SETTLE_MS  500
+#define LOOP_PERIOD_MS        500
 
 static StaticTask_t charger_task_buffer;
 static StackType_t charger_task_stack[512];
