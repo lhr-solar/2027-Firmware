@@ -1,0 +1,2 @@
+# Read/write access to the STM32 USB DFU bootloader (VID 0483, PID df11) for make flash-usb
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", MODE="0666"
