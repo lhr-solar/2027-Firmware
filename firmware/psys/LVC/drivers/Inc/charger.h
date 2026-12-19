@@ -2,6 +2,8 @@
 
 #include "pinDefs.h"
 #include "stm32xx_hal.h"
+#include "RGB_LED.h"
+#include "led.h"
 
 #define CHARGER_EN_ACTIVE   GPIO_PIN_SET
 #define CHARGER_EN_INACTIVE GPIO_PIN_RESET
