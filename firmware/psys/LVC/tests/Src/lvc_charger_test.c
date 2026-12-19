@@ -9,12 +9,21 @@ volatile charger_state_t charger_state = CHARGER_DIHSABLED;
 #define CHARGER_TOGGLE_MS     500
 #define CHARGER_ON_SETTLE_MS  500
 
-int main() {
+static StaticTask_t can_task_buffer;
+static StackType_t can_task_stack[512];
+
+static void can_task(void* pvParameters) {
+
+    
+}
+
+int main(void) {
     HAL_Init();
     SystemClock_Config();
     LEDs_Init();
     Charger_Init();
 
+    xTaskCreateStatic(Charger_Task, "Charger_Task", sizeof(charger_task_stack), NULL, tskIDLE_PRIORITY + 2, charger_task_stack, &charger_task_buffer);
     // initialized to OFF
     HAL_Delay(CHARGER_OFF_SETTLE_MS);
 
