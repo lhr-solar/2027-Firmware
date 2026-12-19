@@ -50,7 +50,7 @@ static void Charger_Task(void* pvParameters) {
     }
 
     while (1) {
-        if (Charger_Write(CHARGER_ON) != CHARGER_OK) {// TODO: timed toggle
+        if (Charger_Write(CHARGER_ON) != CHARGER_OK) { // TODO: timed toggle
             Error_Handler();
         }
 
@@ -74,7 +74,7 @@ static void Charger_Task(void* pvParameters) {
                 rgb_led_color = RGB_LED_GREEN;
                 break;
             default:
-                rgb_led_color = RGB_LED_WHITE; 
+                rgb_led_color = RGB_LED_WHITE;
                 break;
         }
 
@@ -97,11 +97,11 @@ int main(void) {
         Error_Handler();
     }
 
-    xTaskCreateStatic(Charger_Task, "Charger_Task", sizeof(charger_task_stack), NULL, tskIDLE_PRIORITY + 2, charger_task_stack, &charger_task_buffer);
-    
-    vTaskStartScheduler();
-    while(1) {
+    xTaskCreateStatic(Charger_Task, "Charger_Task", sizeof(charger_task_stack), NULL,
+                      tskIDLE_PRIORITY + 2, charger_task_stack, &charger_task_buffer);
 
+    vTaskStartScheduler();
+    while (1) {
     }
 
     Error_Handler();

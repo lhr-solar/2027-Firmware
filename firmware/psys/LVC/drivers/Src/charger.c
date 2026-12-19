@@ -55,8 +55,8 @@ charger_status_t Charger_Write(charger_command_t newState) {
     return CHARGER_OK;
 }
 
-charger_status_t Charger_readState(charger_state_t *state) {
-    if(state == NULL) 
+charger_status_t Charger_readState(charger_state_t* state) {
+    if (state == NULL)
         return CHARGER_ERR_BAD_ARG;
 
     if (!charger_initialized)

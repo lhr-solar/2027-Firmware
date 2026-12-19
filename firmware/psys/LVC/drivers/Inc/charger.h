@@ -30,4 +30,4 @@ typedef enum {
 
 charger_status_t Charger_Init(void);
 charger_status_t Charger_Write(charger_command_t newState);
-charger_status_t Charger_readState(charger_state_t *state);
+charger_status_t Charger_readState(charger_state_t* state);
