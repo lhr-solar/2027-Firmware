@@ -1,12 +1,13 @@
 #include "charger.h"
+#include "RGB_LED.h"
 
-volatile charger_status_t charger_status = CHARGER_DIHSABLED;
+volatile charger_state_t charger_state = CHARGER_DIHSABLED;
 
 // all place holders for now -- TODO: confirm with datasheet
-#define LOOP_PERIOD_MS 500 
+#define LOOP_PERIOD_MS        500
 #define CHARGER_OFF_SETTLE_MS 500
-#define CHARGER_TOGGLE_MS 500
-#define CHARGER_ON_SETTLE_MS 500
+#define CHARGER_TOGGLE_MS     500
+#define CHARGER_ON_SETTLE_MS  500
 
 int main() {
     HAL_Init();
@@ -19,10 +20,10 @@ int main() {
 
     if (HAL_GPIO_ReadPin(CHARGE_EN_PORT, CHARGE_EN_PIN) == CHARGER_EN_ACTIVE) {
         Error_Handler();
-    } 
+    }
     if (HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_PG_PIN) == CHG_PG_ASSERTED) {
         Error_Handler();
-    } 
+    }
     if (HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == CHG_CC_ASSERTED) {
         Error_Handler();
     }
@@ -35,31 +36,35 @@ int main() {
 
     // test turning OFF
     Charger_Write(CHARGER_OFF);
-    
+
     HAL_Delay(CHARGER_OFF_SETTLE_MS);
 
     if (HAL_GPIO_ReadPin(CHARGE_EN_PORT, CHARGE_EN_PIN) == CHARGER_EN_ACTIVE) {
         Error_Handler();
-    } 
+    }
     if (HAL_GPIO_ReadPin(CHG_PG_PORT, CHG_PG_PIN) == CHG_PG_ASSERTED) {
         Error_Handler();
-    } 
+    }
     if (HAL_GPIO_ReadPin(CHG_CC_PORT, CHG_CC_PIN) == CHG_CC_ASSERTED) {
         Error_Handler();
     }
 
     while (1) {
-        Charger_Write(CHARGER_ON); // TODO: timed toggle
+        if (Charger_Write(CHARGER_ON) != CHARGER_OK); {// TODO: timed toggle
+            Error_Handler();
+        }
 
-        charger_status = Charger_ReadStatus();
+        if (Charger_readState(&charger_state) != CHARGER_OK); {
+            Error_Handler();
+        }
 
         statusLEDs_write(RED_LED, OFF);
         statusLEDs_write(BLUE_LED, OFF);
         statusLEDs_write(GREEN_LED, OFF);
 
-        switch (charger_status) {
+        switch (charger_state) {
             case CHARGER_DIHSABLED: // no RGB
-                break; 
+                break;
             case CHARGER_NO_OUTPUT: // BLUE
                 statusLEDs_write(BLUE_LED, ON);
                 break;
