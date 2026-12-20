@@ -1,23 +1,22 @@
-// A simple echo application to test input and output over serial
+/* LOG() multi-task latency test
+
+Worst-case contention: 4 tasks at the same priority each call LOG() 100 times back to back on
+port 0, so the port mutex is always contended and the TX FIFO stays full. Starts once a
+terminal opens the port.
+
+Each LOG() call is timed with the DWT cycle counter (formatting + waiting for the port + waiting
+for FIFO space). When all tasks finish, it prints per task Min / Max / Mean / Jitter / Stddev
+in ms, then the Global max. Results can vary depending on how fast the host reads.
+*/
 #include <string.h>
 #include <math.h>
 #include "stm32xx_hal.h"
-#include "tusb_port.h"
-#include "printf.h"
+#include "log.h"
 
 StaticTask_t initTaskBuffer;
 StackType_t initTaskStack[configMINIMAL_STACK_SIZE];
-/* tusb polling task */
-StaticTask_t pollEventsTaskBuffer;
-StackType_t pollEventsStack[configMINIMAL_STACK_SIZE];
 
-static void poll_events(void* argument) {
-    while (1) {
-        // blocks until there is a USB event
-        tud_task();
-    }
-}
-
+#define LOG_PORT     0
 #define THREAD_COUNT 4
 #define DUMP_SIZE    100
 
@@ -49,8 +48,7 @@ void TxTask(void* argument) {
 
     for (int i = 0; i < DUMP_SIZE; i++) {
         volatile uint32_t time_before = DWT->CYCCNT;
-        printf(messages[((int)argument % (sizeof(messages) / sizeof(char*)))]);
-        //uart_send(husart2, (const uint8_t *)messages[((int)argument % (sizeof(messages)/sizeof(char*)))], strlen(messages[((int)argument % (sizeof(messages)/sizeof(char*)))]), portMAX_DELAY);
+        LOG(LOG_PORT, L_DEBUG, messages[((int)argument % (sizeof(messages) / sizeof(char*)))]);
         volatile uint32_t time_after = DWT->CYCCNT;
         uint32_t time_elapsed = (time_after - time_before);
         time_dump[(int)argument][time_ind++] = time_elapsed;
@@ -73,11 +71,10 @@ void DWT_Init(void) {
 }
 
 void InitTask(void* argument) {
-    // output is dropped until a terminal opens the port, so wait before timing
-    while (!tud_cdc_n_connected(0)) {
+    // arbitrary wait for the terminal to be open to observe results
+    while (!tud_cdc_n_connected(LOG_PORT)) {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
-
     DWT_Init();
 
     for (int i = 0; i < THREAD_COUNT; i++) {
@@ -113,10 +110,11 @@ void InitTask(void* argument) {
                 float t_min = 1e30f, t_max = 0.0f;
                 float t_sum = 0.0f, t_sum_sq = 0.0f;
 
-                printf("Times for TID %d (msg idx %d, len %d):\n\r", i, i % num_messages, msg_len);
+                LOG(LOG_PORT, L_INFO, "Times for TID %d (msg idx %d, len %d):\n\r", i,
+                    i % num_messages, msg_len);
                 for (int j = 0; j < DUMP_SIZE; j++) {
                     float t = time_dump[i][j] / (SystemCoreClock / 1000.0f);
-                    // printf("\t%f ms\n\r", t);
+                    // LOG(LOG_PORT, L_DEBUG, "\t%f ms\n\r", t);
 
                     if (t < t_min)
                         t_min = t;
@@ -132,15 +130,15 @@ void InitTask(void* argument) {
                 float mean = t_sum / DUMP_SIZE;
                 float stddev = sqrtf((t_sum_sq / DUMP_SIZE) - (mean * mean));
 
-                printf("  Msg:    \"%s\"\n\r", msg);
-                printf("  Min:    %f ms\n\r", t_min);
-                printf("  Max:    %f ms\n\r", t_max);
-                printf("  Mean:   %f ms\n\r", mean);
-                printf("  Jitter: %f ms  (peak-to-peak)\n\r", t_max - t_min);
-                printf("  Stddev: %f ms\n\r", stddev);
+                LOG(LOG_PORT, L_INFO, "  Msg:    \"%s\"\n\r", msg);
+                LOG(LOG_PORT, L_INFO, "  Min:    %f ms\n\r", t_min);
+                LOG(LOG_PORT, L_INFO, "  Max:    %f ms\n\r", t_max);
+                LOG(LOG_PORT, L_INFO, "  Mean:   %f ms\n\r", mean);
+                LOG(LOG_PORT, L_INFO, "  Jitter: %f ms  (peak-to-peak)\n\r", t_max - t_min);
+                LOG(LOG_PORT, L_INFO, "  Stddev: %f ms\n\r", stddev);
             }
 
-            printf("Global max: %f ms\n\r", global_max);
+            LOG(LOG_PORT, L_INFO, "Global max: %f ms\n\r", global_max);
             break;
         }
     }
@@ -152,21 +150,8 @@ void InitTask(void* argument) {
 int main(void) {
     HAL_Init();
     SystemClock_Config();
-    MX_USB_PCD_Init();
-
-    // tusb must be up before the poll task runs, tud_task() returns immediately otherwise
-    printf_init();
-
-    // clang-format off
-    xTaskCreateStatic(
-        poll_events,
-        "Poll Event Queue",
-        configMINIMAL_STACK_SIZE,
-        NULL,
-        tskIDLE_PRIORITY + 3,
-        pollEventsStack,
-        &pollEventsTaskBuffer);
-    // clang-format on
+    // also inits USB and starts the poll task
+    log_init(&(log_init_t){.levels = LOG_BIT(L_INFO) | LOG_BIT(L_DEBUG)});
 
     // clang-format off
     xTaskCreateStatic(
