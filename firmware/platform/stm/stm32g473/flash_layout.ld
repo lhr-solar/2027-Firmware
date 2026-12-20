@@ -21,12 +21,12 @@ APP (rx)         : ORIGIN = 0x08006000, LENGTH = 486K
 METADATA (r)     : ORIGIN = 0x0807F800, LENGTH = 2K
 }
 
-__bootloader_start = ORIGIN(BOOTLOADER);
-__bootloader_end   = ORIGIN(BOOTLOADER) + LENGTH(BOOTLOADER);
-__app_start        = ORIGIN(APP);
-__app_end          = ORIGIN(APP) + LENGTH(APP);
-__metadata_start   = ORIGIN(METADATA);
-__metadata_size    = 24;
+bootloader_flash_start = ORIGIN(BOOTLOADER);
+bootloader_flash_end   = ORIGIN(BOOTLOADER) + LENGTH(BOOTLOADER);
+app_flash_start        = ORIGIN(APP);
+app_flash_end          = ORIGIN(APP) + LENGTH(APP);
+metadata_flash_start   = ORIGIN(METADATA);
+metadata_size          = 24;
 
 ASSERT(ORIGIN(BOOTLOADER) + LENGTH(BOOTLOADER) == ORIGIN(APP), "flash layout: gap or overlap between BOOTLOADER and APP")
 ASSERT(ORIGIN(APP) + LENGTH(APP) == ORIGIN(METADATA), "flash layout: gap or overlap between APP and METADATA")
