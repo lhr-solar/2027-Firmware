@@ -1,6 +1,7 @@
-// Blinks the heartbeat LED red when the HV- contactor is open and off when it is closed.
-// The contactor is commanded to open and close every 2.5 seconds.
-// The heartbeat LED color changes every 2.5 seconds.
+// Toggles the HV- contactor every 2.5 s through the normal (mutex + sense timer) path.
+// Heartbeat LED: green, on = closed, off = open. Solid red = test failure (halts).
+// Also checks that an emergency close is rejected.
+// When testing sense must be connected for it to work.
 #include "stm32xx_hal.h"
 #include "common.h"
 #include "StatusLEDs.h"
@@ -9,50 +10,57 @@
 // Task configuration
 #define CONTACTOR_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
 #define CONTACTOR_TASK_PRIORITY   (tskIDLE_PRIORITY + 1)
-#define CONTACTOR_CHECK_PERIOD    pdMS_TO_TICKS(500)
+#define CONTACTOR_TOGGLE_PERIOD   pdMS_TO_TICKS(2500)
+// wait past the sense delay so vContactorCallback has definitely run
+#define CONTACTOR_VERIFY_WAIT     (CONTACTOR_SENSE_DELAY_TICKS + pdMS_TO_TICKS(50))
 
 // Static task buffers
 static StaticTask_t xContactorTaskBuffer;
 static StackType_t xContactorStack[CONTACTOR_TASK_STACK_SIZE];
 
-// close the contactors
+static void test_fail(void) {
+    Contactors_EmergencyOpenAll();
+    (void)StatusLEDs_SetHeartbeatColor(RGB_RED);
+    StatusLEDs_SetHeartbeat(true);
+    while (true) {
+        vTaskDelay(portMAX_DELAY);
+    }
+}
+
 static void vContactorTask(void* pvParameters) {
     (void)pvParameters;
-    rgb_color_t color = RGB_RED;
-    contactor_state_t contactor_state = CONTACTOR_OPEN;
-    contactor_state_t contactor_state_next = CONTACTOR_CLOSED;
+    contactor_state_t target = CONTACTOR_CLOSED;
+
+    // emergency path must refuse to close
+    if (Contactors_Set(HV_MINUS_CONTACTOR, CONTACTOR_CLOSED, CONTACTOR_CALLBACK_BLOCKING_TIME_MS,
+                       true) != CONTACTOR_ERROR) {
+        test_fail();
+    }
+
+    if (StatusLEDs_SetHeartbeatColor(RGB_GREEN) != LED_OK) {
+        configASSERT(pdFALSE);
+    }
 
     while (true) {
-        // HAL_GPIO_WritePin(HV_MINUS_CTRL_PORT, HV_MINUS_CTRL_PIN, GPIO_PIN_SET);
+        // normal path: takes the mutex, writes the pin, starts the sense timer, gives the mutex.
+        // a leaked mutex shows up here as CONTACTOR_ERROR on the next iteration.
+        if (Contactors_Set(HV_MINUS_CONTACTOR, target,
+                           CONTACTOR_CALLBACK_BLOCKING_TIME_MS, false) != CONTACTOR_OK) {
+            test_fail();
+        }
 
-        Contactors_Set(HV_MINUS_CONTACTOR, contactor_state_next,
-                       CONTACTOR_CALLBACK_BLOCKING_TIME_MS, true);
+        vTaskDelay(CONTACTOR_VERIFY_WAIT);
+
+        // sense timer has expired: feedback must match the command, and no fault latched
+        if (Contactors_GetFaultedStatus(HV_MINUS_CONTACTOR) ||
+            (Contactors_Verify(HV_MINUS_CONTACTOR) != CONTACTOR_OK)) {
+            test_fail();
+        }
 
         StatusLEDs_SetHeartbeat(Contactors_Get(HV_MINUS_CONTACTOR) == CONTACTOR_CLOSED);
 
-        if (StatusLEDs_SetHeartbeatColor(color) != LED_OK) {
-            configASSERT(pdFALSE);
-        }
-
-        // contactor_state = Contactors_Get(HV_MINUS_CONTACTOR);
-        if (contactor_state == CONTACTOR_CLOSED) {
-            contactor_state_next = CONTACTOR_OPEN;
-            StatusLEDs_SetHeartbeat(false);
-
-        } else if (contactor_state == CONTACTOR_OPEN) {
-            contactor_state_next = CONTACTOR_CLOSED;
-            StatusLEDs_SetHeartbeat(true);
-
-        } else {
-            // error state, do nothing
-            StatusLEDs_SetHeartbeat(false);
-        }
-        contactor_state = contactor_state_next;
-
-        vTaskDelay(CONTACTOR_CHECK_PERIOD * 5);
-
-        // move to the next color, wrapping back to red after blue
-        // color = (color + 1) % RGB_NUM_COLORS;
+        target = (target == CONTACTOR_CLOSED) ? CONTACTOR_OPEN : CONTACTOR_CLOSED;
+        vTaskDelay(CONTACTOR_TOGGLE_PERIOD - CONTACTOR_VERIFY_WAIT);
     }
 }
 

@@ -98,6 +98,16 @@ contactor_state_t Contactors_Set(contactor_num_t contactor_num, contactor_state_
         return CONTACTOR_ERROR;
     }
 
+    // only OPEN and CLOSED are valid commands (CONTACTOR_ERROR/OK are return codes)
+    if ((state != CONTACTOR_OPEN) && (state != CONTACTOR_CLOSED)) {
+        return CONTACTOR_ERROR;
+    }
+
+    // emergency open is allowed, but emergency close is not
+    if (emergency && (state != CONTACTOR_OPEN)) {
+        return CONTACTOR_ERROR;
+    }
+
     if ((contactors_mutex == NULL) && (!emergency))
         return CONTACTOR_ERROR;
 

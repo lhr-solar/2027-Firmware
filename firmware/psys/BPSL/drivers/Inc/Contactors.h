@@ -75,7 +75,9 @@ contactor_state_t Contactors_Verify(contactor_num_t contactor_num);
  * @param state         The desired state (CONTACTOR_OPEN or CONTACTOR_CLOSED).
  * @param wait_ms       Maximum time to wait for the contactor mutex, in ms. Ignored when emergency is true.
  * @param emergency     Pass true to write the pin immediately, skipping the mutex and the sense timer.
- * @return contactor_state_t  Returns CONTACTOR_OK if command was accepted, CONTACTOR_ERROR on hardware or RTOS failure.
+ *                      Only valid with state == CONTACTOR_OPEN; an emergency close is rejected.
+ * @return contactor_state_t  Returns CONTACTOR_OK if command was accepted, CONTACTOR_ERROR on an invalid
+ *                            state, a rejected emergency close, or an RTOS failure.
  */
 contactor_state_t Contactors_Set(contactor_num_t contactor_num, contactor_state_t state,
                                  TickType_t wait_ms, bool emergency);
