@@ -12,7 +12,7 @@
 #define CONTACTOR_TASK_PRIORITY   (tskIDLE_PRIORITY + 1)
 #define CONTACTOR_TOGGLE_PERIOD   pdMS_TO_TICKS(2500)
 // wait past the sense delay so vContactorCallback has definitely run
-#define CONTACTOR_VERIFY_WAIT     (CONTACTOR_SENSE_DELAY_TICKS + pdMS_TO_TICKS(50))
+#define CONTACTOR_VERIFY_WAIT (CONTACTOR_SENSE_DELAY_TICKS + pdMS_TO_TICKS(50))
 
 // Static task buffers
 static StaticTask_t xContactorTaskBuffer;
@@ -44,8 +44,8 @@ static void vContactorTask(void* pvParameters) {
     while (true) {
         // normal path: takes the mutex, writes the pin, starts the sense timer, gives the mutex.
         // a leaked mutex shows up here as CONTACTOR_ERROR on the next iteration.
-        if (Contactors_Set(HV_MINUS_CONTACTOR, target,
-                           CONTACTOR_CALLBACK_BLOCKING_TIME_MS, false) != CONTACTOR_OK) {
+        if (Contactors_Set(HV_MINUS_CONTACTOR, target, CONTACTOR_CALLBACK_BLOCKING_TIME_MS,
+                           false) != CONTACTOR_OK) {
             test_fail();
         }
 
