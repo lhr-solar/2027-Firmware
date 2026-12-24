@@ -1,6 +1,6 @@
 # ElconChargerInterface
 
-Firmware for the charger interface board, controls the Elcon charger.
+Firmware for the charger interface board, controls the ELCON charger.
 
 **MCU:** STM32G473CET6 (LQFP48)
 

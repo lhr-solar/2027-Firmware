@@ -1,4 +1,4 @@
 int main(void) {
-    while (1) {
+    while (true) {
     }
 }

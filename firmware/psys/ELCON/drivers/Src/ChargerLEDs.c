@@ -63,11 +63,11 @@ cled_status_t ChargerLEDs_Set(cled_t led, bool on) {
         return CLED_ERROR;
     }
 
-    GPIO_PinState state = GPIO_PIN_RESET;
     if (on) {
-        state = GPIO_PIN_SET;
+        HAL_GPIO_WritePin(leds[led].port, leds[led].pin, GPIO_PIN_SET);
+    } else {
+        HAL_GPIO_WritePin(leds[led].port, leds[led].pin, GPIO_PIN_RESET);
     }
-    HAL_GPIO_WritePin(leds[led].port, leds[led].pin, state);
 
     return CLED_OK;
 }
