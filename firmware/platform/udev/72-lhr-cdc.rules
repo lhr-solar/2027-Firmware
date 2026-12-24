@@ -1,0 +1,8 @@
+# /dev/<board>_<port> symlinks for LHR TinyUSB CDC boards
+# %s{} reads the parent the last ATTRS matched, so grab the board name on the USB
+# device first, then match the interface to read the port name
+SUBSYSTEM=="tty", ATTRS{idVendor}=="cafe", ATTRS{product}=="?*", ENV{LHR_BOARD}="%s{product}"
+SUBSYSTEM=="tty", ENV{LHR_BOARD}=="?*", ATTRS{interface}=="?*", \
+  OPTIONS+="string_escape=replace", \
+  SYMLINK+="$env{LHR_BOARD}_%s{interface}", \
+  ENV{ID_MM_DEVICE_IGNORE}="1", TAG+="uaccess"
