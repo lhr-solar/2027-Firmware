@@ -11,14 +11,14 @@ int main(void) {
 
     SystemClock_Config();
 
-    if (ChargerLEDs_Init() != CLED_OK) {
+    if (ChargerLEDs_Init() != ELCON_LED_OK) {
         Error_Handler();
     }
 
     while (true) {
-        for (int i = 0; i < CLED_COUNT; i++) {
+        for (int i = 0; i < NUM_CHARGER_LEDS; i++) {
             ChargerLEDs_Clear();
-            ChargerLEDs_Set((cled_t)i, true);
+            ChargerLEDs_Set((ELCON_LED_t)i, true);
             HAL_Delay(LED_STEP_MS);
         }
     }
