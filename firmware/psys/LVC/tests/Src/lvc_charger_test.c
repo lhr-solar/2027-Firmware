@@ -1,4 +1,5 @@
 #include "charger.h"
+#include "log.h"
 
 
 charger_state_t charger_state = CHARGER_STATE_DIHSABLED;
