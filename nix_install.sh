@@ -9,6 +9,14 @@ NC='\033[0m'
 
 OS="$(uname -s)"
 
+# No umbrella sudo privilege when running script
+if [[ $EUID -eq 0 ]]; then
+    echo -e "${RED}Don't run this script with sudo or as root.${NC}"
+    echo "Run it as your normal user, it will ask for your password when needed:"
+    echo "./nix_install.sh"
+    exit 1
+fi
+
 echo -e "${GREEN}Checking Nix installation...${NC}"
 
 # Handle pre-existing Nix backup issue (Linux only)
@@ -92,10 +100,6 @@ if [ -e "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then
 elif [ -e "/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh" ]; then
     source "/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
 fi
-
-# Install latest Nix
-echo -e "${GREEN}Installing latest Nix version for full flakes support...${NC}"
-nix profile add nixpkgs#nixVersions.latest
 
 # Verify flake commands work
 echo -e "${GREEN}Verifying flake support...${NC}"

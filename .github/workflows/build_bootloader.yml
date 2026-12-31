@@ -1,0 +1,57 @@
+# Build the bootloader (firmware/bootloader)
+name: build_bootloader
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/bootloader/**'
+      - 'firmware/platform/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/build_bootloader.yml'
+      - '.github/actions/setup-dev-env/**'
+  pull_request:
+    paths:
+      - 'firmware/bootloader/**'
+      - 'firmware/platform/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - '.github/workflows/build_bootloader.yml'
+      - '.github/actions/setup-dev-env/**'
+
+concurrency:
+  group: build-bootloader-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: bootloader
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-dev-env
+
+      - name: Build bootloader
+        run: direnv exec . make -C firmware/bootloader
+
+      - name: Report size
+        run: |
+          {
+            echo "### bootloader"
+            echo '```'
+            find firmware/bootloader -name '*.elf' -print0 \
+              | xargs -0 -r direnv exec . arm-none-eabi-size
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bootloader
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            firmware/bootloader/**/*.elf
+            firmware/bootloader/**/*.bin
+            firmware/bootloader/**/*.hex
+            firmware/bootloader/**/*.map

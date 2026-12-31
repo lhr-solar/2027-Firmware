@@ -29,6 +29,7 @@ jobs:
           WORKFLOWS: |
             build_boards.yml
             build_platform.yml
+            build_bootloader.yml
             validate_macos_naming.yml
             validate_macos_env.yml
             # make this check required when all clang-tidy and clang-format errors fixed

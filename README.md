@@ -16,9 +16,9 @@ Hopefully this is painless 💔
 
 We currently use [Nix](https://nixos.org/guides/how-nix-works/) to create standardized environments to develop in. You'll notice looking in the `flake.nix` file that there are a lot of required packages. However, with Nix we can define them once and build  the same environment across machines. This is important since we need to support Windows (WSL), Linux, and macOS users on the team.
 
-To start off, run the nix install script **with root access**. It needs root priveleges to create files and edit shell scripts.
+To start off, run the nix install script as your normal user, **not with `sudo`**. It will ask for your password when it needs root access.
 ```bash
-sudo ./nix_install.sh
+./nix_install.sh
 ```
 This will probably take 5-10 minutes. If it takes longer, touch some grass and come back.
 
