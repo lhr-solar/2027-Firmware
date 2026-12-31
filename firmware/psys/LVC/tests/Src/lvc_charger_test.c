@@ -99,7 +99,7 @@ int main(void) {
         Error_Handler();
     }
 
-    xTaskCreateStatic(Charger_Task, "Charger_Task", sizeof(charger_task_stack), NULL,
+    xTaskCreateStatic(Charger_Task, "Charger_Task", sizeof(charger_task_stack) / sizeof(StackType_t), NULL,
                       tskIDLE_PRIORITY + 2, charger_task_stack, &charger_task_buffer);
 
     vTaskStartScheduler();
