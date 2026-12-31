@@ -1,0 +1,2 @@
+# Read/write access to ST-Link debuggers (V2, V2-1, V3) for st-flash and openocd
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="3748|374[a-f]|375[2-7]", MODE="0666"
