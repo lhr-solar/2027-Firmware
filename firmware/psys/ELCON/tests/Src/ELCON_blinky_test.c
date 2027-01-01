@@ -18,7 +18,7 @@ int main(void) {
     while (true) {
         for (int i = 0; i < NUM_CHARGER_LEDS; i++) {
             ChargerLEDs_Clear();
-            ChargerLEDs_Set((ELCON_LED_t)i, true);
+            ChargerLEDs_Set((elcon_led_t)i, true);
             HAL_Delay(LED_STEP_MS);
         }
     }

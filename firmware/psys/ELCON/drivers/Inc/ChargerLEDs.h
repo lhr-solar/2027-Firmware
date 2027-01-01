@@ -12,7 +12,7 @@
  */
 #include <stdbool.h>
 
-typedef enum { ELCON_LED_OK, ELCON_LED_ERROR } ELCON_LED_status_t;
+typedef enum { ELCON_LED_OK, ELCON_LED_ERROR } elcon_led_status_t;
 
 typedef enum {
     ELCON_LED_CHARGE = 0,
@@ -24,19 +24,19 @@ typedef enum {
     ELCON_LED_RED,
     ELCON_LED_GREEN,
     NUM_CHARGER_LEDS // number of LEDs in the enum
-} ELCON_LED_t;
+} elcon_led_t;
 
 /** @brief Enables clocks and sets up all LED pins as outputs, off.
- *  @return ELCON_LED_LED_OK, or ELCON_LED_ERROR if a pin is on a port the driver can't clock. */
-ELCON_LED_status_t ChargerLEDs_Init(void);
+ *  @return elcon_led_ok, or elcon_led_error if a pin is on a port the driver can't clock. */
+elcon_led_status_t ChargerLEDs_Init(void);
 
 /** @brief Turns one LED on or off. 
- *  @return ELCON_LED_ERROR if led is out of range. */
-ELCON_LED_status_t ChargerLEDs_Set(ELCON_LED_t led, bool led_state);
+ *  @return elcon_led_error if led is out of range. */
+elcon_led_status_t ChargerLEDs_Set(elcon_led_t led, bool led_state);
 
 /** @brief Toggles one LED.
- *  @return ELCON_LED_ERROR if led is out of range. */
-ELCON_LED_status_t ChargerLEDs_Toggle(ELCON_LED_t led);
+ *  @return elcon_led_error if led is out of range. */
+elcon_led_status_t ChargerLEDs_Toggle(elcon_led_t led);
 
 /** @brief Turns all LEDs off. */
 void ChargerLEDs_Clear(void);

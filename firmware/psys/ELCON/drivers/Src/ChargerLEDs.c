@@ -23,7 +23,7 @@ void ChargerLEDs_Clear(void) {
 }
 
 // Enable clocks, clear the LEDs, then configure the pins as outputs
-ELCON_LED_status_t ChargerLEDs_Init(void) {
+elcon_led_status_t ChargerLEDs_Init(void) {
     // Verify that all GPIO ports are valid and enable their clocks
     for (int i = 0; i < NUM_CHARGER_LEDS; i++) {
         if (enable_gpio_clock(leds[i].port) != HAL_OK) {
@@ -47,7 +47,7 @@ ELCON_LED_status_t ChargerLEDs_Init(void) {
 }
 
 // Set the specified charger LED to on or off
-ELCON_LED_status_t ChargerLEDs_Set(ELCON_LED_t led, bool on) {
+elcon_led_status_t ChargerLEDs_Set(elcon_led_t led, bool on) {
     if (led >= NUM_CHARGER_LEDS) {
         return ELCON_LED_ERROR;
     }
@@ -62,7 +62,7 @@ ELCON_LED_status_t ChargerLEDs_Set(ELCON_LED_t led, bool on) {
 }
 
 // Toggle the specified charger LED
-ELCON_LED_status_t ChargerLEDs_Toggle(ELCON_LED_t led) {
+elcon_led_status_t ChargerLEDs_Toggle(elcon_led_t led) {
     if (led >= NUM_CHARGER_LEDS) {
         return ELCON_LED_ERROR;
     }
